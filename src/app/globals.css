@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAF6F0;
+    color: #161311;
+  }
+
+  body {
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  }
+}
+
+/* 新中式微妙宣纸纹理背景 */
+.bg-rice-paper {
+  background-color: #FAF6F0;
+  background-image: radial-gradient(rgba(184, 18, 10, 0.03) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+/* 深炭墨黑配金色微光 */
+.bg-ink-luxury {
+  background-color: #161311;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(184, 18, 10, 0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(200, 155, 84, 0.12), transparent 45%);
+}

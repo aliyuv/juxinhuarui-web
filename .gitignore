@@ -1,0 +1,19 @@
+# 依赖与构建产物
+node_modules/
+.next/
+out/
+
+# 敏感环境变量与本地数据库（绝不提交到 Git 仓库！）
+.env
+.env.local
+.env.*.local
+prisma/dev.db
+prisma/dev.db-journal
+prisma/wecom-subscribers.json
+data/
+
+# 测试与日志
+test-results/
+playwright-report/
+*.log
+.DS_Store

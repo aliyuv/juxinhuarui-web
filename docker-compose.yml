@@ -1,0 +1,23 @@
+# ============================================================
+# 聚鑫华睿官网 - Docker Compose 一键编排文件
+# 使用方式：docker compose up -d --build
+# ============================================================
+
+services:
+  juxinhuarui-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: juxinhuarui-web
+    restart: unless-stopped
+    ports:
+      # 宿主机 3000 端口映射到容器 3000（如需直接通过 80 端口访问，可改为 "80:3000"）
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      # 容器内将 SQLite 数据库持久化到挂载卷 /app/data/dev.db，重建镜像不丢数据
+      DATABASE_URL: "file:/app/data/dev.db"
+      PORT: "3000"
+    volumes:
+      - ./data:/app/data

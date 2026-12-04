@@ -1,0 +1,73 @@
+// 四川聚鑫华睿食品有限公司官网 - 数据库模型定义
+// 默认使用 SQLite（零配置本地运行），生产环境如需切换 PostgreSQL，仅需修改 provider 与 DATABASE_URL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// B2B 供应链主营产品表（底料、红油、调味粉等）
+model Product {
+  id            Int      @id @default(autoincrement())
+  slug          String   @unique // URL 友好标识，如 master-2-base
+  name          String   // 产品名称，如：聚鑫华睿 | 大师2号底料
+  category      String   // 分类：牛油底料 / 清油底料 / 专用红油 / 调味粉 / 特色锅底
+  subtitle      String   // 一句话核心卖点
+  description   String   // 详细介绍
+  specs         String   // 规格说明（如：500g/袋 × 20袋/箱，支持定制规格）
+  moq           String   // 起订/贴牌说明（如：支持免费寄样 · OEM/ODM 定制）
+  flavorProfile String   // 风味标签（如：醇厚牛油 · 麻辣鲜香）
+  imageUrl      String   // 产品主图路径
+  featured      Boolean  @default(false) // 是否在首页 B2B 供应链专区重点展示
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+/// 新闻动态表
+model NewsArticle {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  title       String
+  category    String   // 分类：品牌动态 / 供应链技术 / 行业洞察 / 门店喜讯
+  summary     String
+  content     String   // 正文内容（按段落换行存储）
+  coverImage  String
+  publishedAt DateTime @default(now())
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// 旗下自营品牌「俏八妹第三代地摊火锅」门店分布表
+model Store {
+  id        Int      @id @default(autoincrement())
+  name      String   // 门店名称，如：兰州西站旗舰店
+  city      String   // 所在城市
+  address   String   // 区域/特色说明
+  badge     String   // 标签，如：旗舰店 / 热门门店 / 新店开业
+  imageUrl  String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+/// 客户留资与加盟申请线索表
+model Lead {
+  id              Int      @id @default(autoincrement())
+  type            String   // 线索类型：OEM_SAMPLE（供应链/试样/贴牌）| FRANCHISE（俏八妹加盟）| CONTACT（综合咨询）
+  name            String   // 联系人姓名
+  phone           String   // 联系电话
+  company         String?  // 公司/品牌名称（B2B 客户选填）
+  province        String?  // 意向省份
+  city            String?  // 意向城市
+  district        String?  // 意向区县
+  productInterest String?  // 意向产品或合作方向
+  message         String?  // 详细需求说明
+  status          String   @default("NEW") // 跟进状态：NEW（待跟进）| CONTACTED（已联系）| CLOSED（已归档）
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

@@ -1,0 +1,12 @@
+# 排除不需要打进 Docker 镜像的本地缓存、测试报告与敏感配置文件
+node_modules
+.next
+.git
+.env
+.env.local
+prisma/dev.db
+prisma/dev.db-journal
+prisma/wecom-subscribers.json
+test-results
+playwright-report
+*.log
