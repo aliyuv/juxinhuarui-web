@@ -4,16 +4,20 @@
  */
 import type { Metadata } from 'next';
 import { CheckCircle2, Phone } from 'lucide-react';
-import { COMPANY_INFO, FRANCHISE_SUPPORTS } from '@/data/site-config';
+import { FRANCHISE_SUPPORTS } from '@/data/site-config';
+import { settingService } from '@/services/setting.service';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { InquiryForm } from '@/components/shared/InquiryForm';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '俏八妹第三代地摊火锅 · 招商加盟',
   description: '依托聚鑫华睿源头底料工厂底价直供，提供选址评估、VI装修设计、系统培训、开业预售及线上引流全链路扶持。',
 };
 
-export default function FranchisePage() {
+export default async function FranchisePage() {
+  const { contact } = await settingService.getSiteSettings();
   return (
     <div className="bg-rice-paper">
       {/* 招商横幅 */}
@@ -72,9 +76,9 @@ export default function FranchisePage() {
               </h2>
               <p className="mt-2 text-xs text-brand-muted">
                 或直接致电全国招商热线：
-                <a href={`tel:${COMPANY_INFO.phoneRaw}`} className="font-semibold text-brand-red ml-1">
+                <a href={`tel:${contact.phoneRaw}`} className="font-semibold text-brand-red ml-1">
                   <Phone className="inline h-3.5 w-3.5 mr-0.5" />
-                  {COMPANY_INFO.phone}
+                  {contact.phone}
                 </a>
               </p>
             </div>

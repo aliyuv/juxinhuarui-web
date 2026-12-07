@@ -7,10 +7,10 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ArrowUp, FlaskConical, Phone } from 'lucide-react';
-import { COMPANY_INFO } from '@/data/site-config';
+import type { ContactSettings } from '@/services/setting.service';
 import { InquiryModal } from '@/components/shared/InquiryModal';
 
-export function FloatingActions() {
+export function FloatingActions({ contact }: { contact: ContactSettings }) {
   const pathname = usePathname();
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -32,7 +32,7 @@ export function FloatingActions() {
         </button>
 
         <a
-          href={`tel:${COMPANY_INFO.phoneRaw}`}
+          href={`tel:${contact.phoneRaw}`}
           className="flex items-center justify-center gap-2 rounded-full bg-brand-ink px-4 py-3 text-xs font-medium text-brand-gold shadow-elevated border border-brand-gold/30 transition-all hover:bg-brand-charcoal"
           aria-label="拨打服务热线"
         >

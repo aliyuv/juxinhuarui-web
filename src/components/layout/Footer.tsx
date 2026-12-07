@@ -8,8 +8,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { COMPANY_INFO } from '@/data/site-config';
+import type { ContactSettings } from '@/services/setting.service';
 
-export function Footer() {
+export function Footer({ contact }: { contact: ContactSettings }) {
   const pathname = usePathname();
   if (pathname?.startsWith('/admin')) {
     return null;
@@ -73,17 +74,17 @@ export function Footer() {
                 <li className="flex items-start gap-2">
                   <Phone className="h-4 w-4 text-brand-red shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-white font-medium">{COMPANY_INFO.phone}</div>
-                    <div className="text-white/60">手机：{COMPANY_INFO.mobile}</div>
+                    <div className="text-white font-medium">{contact.phone}</div>
+                    <div className="text-white/60">手机：{contact.mobile}</div>
                   </div>
                 </li>
                 <li className="flex items-start gap-2">
                   <Mail className="h-4 w-4 text-brand-red shrink-0 mt-0.5" />
-                  <span>{COMPANY_INFO.email}</span>
+                  <span>{contact.email}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <MapPin className="h-4 w-4 text-brand-red shrink-0 mt-0.5" />
-                  <span>{COMPANY_INFO.address}</span>
+                  <span>{contact.address}</span>
                 </li>
               </ul>
             </div>
@@ -94,8 +95,9 @@ export function Footer() {
             <div className="text-center">
               <div className="rounded-lg bg-white p-2 inline-block">
                 <img
-                  src="/images/qr/qiaobamei-douyin.png"
+                  src={contact.qiaobameiQr}
                   alt="扫一扫了解俏八妹"
+                  loading="lazy"
                   className="h-24 w-24 object-contain"
                 />
               </div>
@@ -104,8 +106,9 @@ export function Footer() {
             <div className="text-center">
               <div className="rounded-lg bg-white p-2 inline-block">
                 <img
-                  src="/images/qr/founder-junge.png"
+                  src={contact.founderQr}
                   alt="扫一扫了解创始人军哥"
+                  loading="lazy"
                   className="h-24 w-24 object-contain"
                 />
               </div>

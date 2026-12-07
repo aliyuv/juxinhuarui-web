@@ -5,14 +5,15 @@
 import Link from 'next/link';
 import type { Store } from '@prisma/client';
 import { ArrowRight, Flame, MapPin } from 'lucide-react';
-import { SIGNATURE_POTS } from '@/data/site-config';
+import type { PotItem } from '@/services/setting.service';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
 interface BrandAndFranchiseSectionProps {
   stores: Store[];
+  signaturePots: PotItem[];
 }
 
-export function BrandAndFranchiseSection({ stores }: BrandAndFranchiseSectionProps) {
+export function BrandAndFranchiseSection({ stores, signaturePots }: BrandAndFranchiseSectionProps) {
   return (
     <section className="bg-brand-cream py-20 lg:py-24 border-y border-brand-ink/10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-14">
@@ -74,7 +75,7 @@ export function BrandAndFranchiseSection({ stores }: BrandAndFranchiseSectionPro
             招牌锅底与经典有料锅
           </h3>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {SIGNATURE_POTS.map((pot) => (
+            {signaturePots.map((pot) => (
               <div
                 key={pot.image}
                 className="group overflow-hidden rounded-xl bg-white shadow-card border border-brand-ink/10"

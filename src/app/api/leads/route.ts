@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   const rate = checkRateLimit(`leads:${clientIp}`, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
-      { error: '提交过于频繁，请稍后再试或直接致电 400-888-1156' },
+      { error: '提交过于频繁，请稍后再试或直接致电官网全国服务热线' },
       { status: 429 }
     );
   }

@@ -4,14 +4,20 @@
 import Link from 'next/link';
 import type { NewsArticle } from '@prisma/client';
 import { ArrowRight, Quote, Star } from 'lucide-react';
-import { TESTIMONIALS } from '@/data/site-config';
+import type { TestimonialItem } from '@/services/setting.service';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
 interface PartnersAndTestimonialsProps {
   latestNews: NewsArticle[];
+  partnersWallImage: string;
+  testimonials: TestimonialItem[];
 }
 
-export function PartnersAndTestimonials({ latestNews }: PartnersAndTestimonialsProps) {
+export function PartnersAndTestimonials({
+  latestNews,
+  partnersWallImage,
+  testimonials,
+}: PartnersAndTestimonialsProps) {
   return (
     <section className="bg-rice-paper py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-20">
@@ -24,7 +30,7 @@ export function PartnersAndTestimonials({ latestNews }: PartnersAndTestimonialsP
           />
           <div className="mt-10 overflow-hidden rounded-2xl border border-brand-ink/10 bg-white p-4 sm:p-6 shadow-card">
             <img
-              src="/images/banners/partners-wall.webp"
+              src={partnersWallImage}
               alt="聚鑫华睿部分合作伙伴"
               loading="lazy"
               className="w-full h-auto rounded-lg object-contain"
@@ -40,7 +46,7 @@ export function PartnersAndTestimonials({ latestNews }: PartnersAndTestimonialsP
             description="4.9 分综合好评，来自餐饮合作伙伴与门店真实食客的长期复购认可。"
           />
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {TESTIMONIALS.map((item) => (
+            {testimonials.map((item) => (
               <div
                 key={item.name}
                 className="flex flex-col justify-between rounded-xl border border-brand-ink/10 bg-white p-6 shadow-card"

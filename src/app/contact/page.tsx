@@ -4,16 +4,21 @@
 import type { Metadata } from 'next';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { COMPANY_INFO } from '@/data/site-config';
+import { settingService } from '@/services/setting.service';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { InquiryForm } from '@/components/shared/InquiryForm';
 import { FaqAccordion } from '@/components/contact/FaqAccordion';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '联系我们与常见问题',
   description: '联系四川聚鑫华睿食品有限公司，咨询火锅底料 OEM/ODM 贴牌定制、试样采购及俏八妹加盟合作。',
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await settingService.getSiteSettings();
+  const { contact, faqs } = settings;
   return (
     <div className="bg-rice-paper">
       <section className="bg-ink-luxury py-16 text-white">
@@ -38,8 +43,8 @@ export default function ContactPage() {
                 <Phone className="h-5 w-5 text-brand-red shrink-0 mt-0.5" />
                 <div>
                   <div className="text-xs text-brand-muted">全国服务热线 / 业务手机</div>
-                  <div className="text-base font-bold text-brand-ink">{COMPANY_INFO.phone}</div>
-                  <div className="text-sm text-brand-ink/80">{COMPANY_INFO.mobile}</div>
+                  <div className="text-base font-bold text-brand-ink">{contact.phone}</div>
+                  <div className="text-sm text-brand-ink/80">{contact.mobile}</div>
                 </div>
               </div>
 
@@ -47,7 +52,7 @@ export default function ContactPage() {
                 <Mail className="h-5 w-5 text-brand-red shrink-0 mt-0.5" />
                 <div>
                   <div className="text-xs text-brand-muted">商务邮箱</div>
-                  <div className="text-sm font-medium text-brand-ink">{COMPANY_INFO.email}</div>
+                  <div className="text-sm font-medium text-brand-ink">{contact.email}</div>
                 </div>
               </div>
 
@@ -56,7 +61,7 @@ export default function ContactPage() {
                 <div>
                   <div className="text-xs text-brand-muted">公司地址</div>
                   <div className="text-sm leading-relaxed text-brand-ink">
-                    {COMPANY_INFO.address}
+                    {contact.address}
                   </div>
                 </div>
               </div>
@@ -65,7 +70,7 @@ export default function ContactPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="rounded-xl border border-brand-ink/10 bg-white p-4 text-center shadow-sm">
                 <img
-                  src="/images/qr/qiaobamei-douyin.png"
+                  src={contact.qiaobameiQr}
                   alt="俏八妹抖音二维码"
                   className="mx-auto h-28 w-28 object-contain"
                 />
@@ -73,7 +78,7 @@ export default function ContactPage() {
               </div>
               <div className="rounded-xl border border-brand-ink/10 bg-white p-4 text-center shadow-sm">
                 <img
-                  src="/images/qr/founder-junge.png"
+                  src={contact.founderQr}
                   alt="创始人军哥二维码"
                   className="mx-auto h-28 w-28 object-contain"
                 />
@@ -108,7 +113,7 @@ export default function ContactPage() {
             description="关于 OEM/ODM 贴牌定制、底料味型及俏八妹加盟扶持的常见疑问。"
           />
           <div className="mt-8">
-            <FaqAccordion />
+            <FaqAccordion faqs={faqs} />
           </div>
         </div>
       </section>

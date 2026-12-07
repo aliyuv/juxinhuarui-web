@@ -77,7 +77,7 @@ export function InquiryForm({
       setMessage('');
       onSuccess?.();
     } catch {
-      setError('网络异常，请稍后重试或直接拨打 400-888-1156');
+      setError('网络异常，请稍后重试或直接拨打官网服务热线');
     } finally {
       setSubmitting(false);
     }
@@ -92,7 +92,7 @@ export function InquiryForm({
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
         <p className="text-base font-semibold text-emerald-900">{successMsg}</p>
         <p className="text-xs text-emerald-700">
-          如需加急对接，也可直接拨打全国服务热线：400-888-1156
+          如需加急对接，也可直接拨打官网顶部或底部的全国服务热线
         </p>
         <button
           type="button"

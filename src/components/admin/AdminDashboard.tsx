@@ -19,14 +19,17 @@ import {
   Newspaper,
   Package,
   Send,
+  Settings,
   ShieldCheck,
 } from 'lucide-react';
+import type { SiteSettingsData } from '@/services/setting.service';
 import { LeadsPanel } from './LeadsPanel';
 import { ProductsPanel } from './ProductsPanel';
 import { NewsPanel } from './NewsPanel';
 import { StoresPanel } from './StoresPanel';
+import { SettingsPanel } from './SettingsPanel';
 
-type Tab = 'leads' | 'products' | 'news' | 'stores';
+type Tab = 'leads' | 'products' | 'news' | 'stores' | 'settings';
 
 interface WeComStatus {
   configured: boolean;
@@ -46,22 +49,25 @@ export function AdminDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
+  const [settings, setSettings] = useState<SiteSettingsData | null>(null);
   const [wecomStatus, setWecomStatus] = useState<WeComStatus | null>(null);
   const [notice, setNotice] = useState('');
 
   async function loadAllData() {
-    const [leadsRes, prodRes, newsRes, storeRes, wecomRes] = await Promise.all([
+    const [leadsRes, prodRes, newsRes, storeRes, wecomRes, settingsRes] = await Promise.all([
       fetch('/api/leads'),
       fetch('/api/products'),
       fetch('/api/news'),
       fetch('/api/stores'),
       fetch('/api/admin/wecom-status'),
+      fetch('/api/settings'),
     ]);
     if (leadsRes.ok) setLeads((await leadsRes.json()).data || []);
     if (prodRes.ok) setProducts((await prodRes.json()).data || []);
     if (newsRes.ok) setArticles((await newsRes.json()).data || []);
     if (storeRes.ok) setStores((await storeRes.json()).data || []);
     if (wecomRes.ok) setWecomStatus((await wecomRes.json()).data || null);
+    if (settingsRes.ok) setSettings((await settingsRes.json()).data || null);
   }
 
   useEffect(() => {
@@ -290,6 +296,16 @@ export function AdminDashboard() {
             <MapPin className="h-4 w-4" />
             <span>俏八妹门店 ({stores.length})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold ${
+              activeTab === 'settings' ? 'bg-brand-red text-white' : 'bg-white text-brand-ink border border-brand-ink/10'
+            }`}
+          >
+            <Settings className="h-4 w-4" />
+            <span>站点设置 & FAQ</span>
+          </button>
         </div>
 
         {notice && (
@@ -312,6 +328,9 @@ export function AdminDashboard() {
         )}
         {activeTab === 'stores' && (
           <StoresPanel stores={stores} onStoresChange={setStores} onNotify={setNotice} />
+        )}
+        {activeTab === 'settings' && settings && (
+          <SettingsPanel settings={settings} onSettingsChange={setSettings} onNotify={setNotice} />
         )}
       </div>
     </div>

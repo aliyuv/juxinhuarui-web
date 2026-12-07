@@ -72,3 +72,10 @@ model Lead {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
+
+/// 站点动态配置表（存储联系方式、二维码、核心数据、FAQ、口碑、招牌锅底等，彻底消除代码死数据）
+model SiteSetting {
+  key       String   @id
+  value     String   // JSON 序列化后的配置内容
+  updatedAt DateTime @updatedAt
+}

@@ -8,6 +8,9 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { FloatingActions } from '@/components/layout/FloatingActions';
 import { COMPANY_INFO } from '@/data/site-config';
+import { settingService } from '@/services/setting.service';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'https://www.juxinhuarui.com'),
@@ -30,18 +33,19 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await settingService.getSiteSettings();
   return (
     <html lang="zh-CN">
       <body className="min-h-screen flex flex-col bg-brand-paper text-brand-ink">
-        <Navbar />
+        <Navbar contact={settings.contact} />
         <main className="flex-1">{children}</main>
-        <Footer />
-        <FloatingActions />
+        <Footer contact={settings.contact} />
+        <FloatingActions contact={settings.contact} />
       </body>
     </html>
   );

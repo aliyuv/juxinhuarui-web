@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Menu, Phone, X } from 'lucide-react';
-import { COMPANY_INFO } from '@/data/site-config';
+import type { ContactSettings } from '@/services/setting.service';
 import { InquiryModal } from '@/components/shared/InquiryModal';
 
 const NAV_ITEMS = [
@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   { href: '/contact', label: '联系我们' },
 ];
 
-export function Navbar() {
+export function Navbar({ contact }: { contact: ContactSettings }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -72,11 +72,11 @@ export function Navbar() {
           {/* 右侧主 CTA（突出 B2B 供应链试样/贴牌） */}
           <div className="hidden lg:flex items-center gap-4">
             <a
-              href={`tel:${COMPANY_INFO.phoneRaw}`}
+              href={`tel:${contact.phoneRaw}`}
               className="flex items-center gap-1.5 text-xs text-brand-gold hover:text-white transition-colors"
             >
               <Phone className="h-3.5 w-3.5" />
-              <span>{COMPANY_INFO.phone}</span>
+              <span>{contact.phone}</span>
             </a>
             <button
               type="button"

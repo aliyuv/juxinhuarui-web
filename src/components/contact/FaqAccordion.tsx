@@ -5,14 +5,14 @@
  */
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { FAQ_LIST } from '@/data/site-config';
+import type { FaqItem } from '@/services/setting.service';
 
-export function FaqAccordion() {
+export function FaqAccordion({ faqs }: { faqs: FaqItem[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
     <div className="space-y-3">
-      {FAQ_LIST.map((item, index) => {
+      {faqs.map((item, index) => {
         const isOpen = openIndex === index;
         return (
           <div

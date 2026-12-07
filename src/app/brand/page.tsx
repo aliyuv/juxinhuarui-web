@@ -4,8 +4,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Flame, MapPin } from 'lucide-react';
-import { SIGNATURE_POTS } from '@/data/site-config';
 import { storeRepository } from '@/repositories/store.repository';
+import { settingService } from '@/services/setting.service';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default async function BrandPage() {
-  const stores = await storeRepository.findMany();
+  const [stores, settings] = await Promise.all([
+    storeRepository.findMany(),
+    settingService.getSiteSettings(),
+  ]);
 
   return (
     <div className="bg-rice-paper">
@@ -91,7 +94,7 @@ export default async function BrandPage() {
           description="由聚鑫华睿研发中心专属定制的酶解牛油红汤与多款经典有料锅底，兼顾川渝醇厚与大众复购体验。"
         />
         <div className="mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-          {SIGNATURE_POTS.map((pot) => (
+          {settings.signaturePots.map((pot) => (
             <div key={pot.image} className="overflow-hidden rounded-xl bg-white shadow-card border border-brand-ink/10">
               <img src={pot.image} alt={pot.name} className="w-full aspect-[3/4] object-cover" />
             </div>

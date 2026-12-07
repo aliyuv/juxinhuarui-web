@@ -7,12 +7,18 @@
  */
 import Link from 'next/link';
 import { useState } from 'react';
+import type { Product } from '@prisma/client';
 import { motion } from 'framer-motion';
 import { ArrowRight, Factory, Flame, Sparkles } from 'lucide-react';
-import { COMPANY_INFO, CORE_METRICS } from '@/data/site-config';
+import type { MetricItem } from '@/services/setting.service';
 import { InquiryModal } from '@/components/shared/InquiryModal';
 
-export function HeroSection() {
+interface HeroSectionProps {
+  heroProduct?: Product | null;
+  metrics: MetricItem[];
+}
+
+export function HeroSection({ heroProduct, metrics }: HeroSectionProps) {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -77,7 +83,7 @@ export function HeroSection() {
             </div>
           </motion.div>
 
-          {/* 右侧视觉锚点：源头工厂实力卡片 */}
+          {/* 右侧视觉锚点：动态读取数据库第一条推荐产品，不再硬编码 */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -87,8 +93,8 @@ export function HeroSection() {
             <div className="relative rounded-xl border border-brand-gold/30 bg-brand-charcoal/90 p-5 shadow-elevated backdrop-blur">
               <div className="overflow-hidden rounded-lg">
                 <img
-                  src="/images/products/master-2-base.webp"
-                  alt="聚鑫华睿大师2号酶解牛油底料"
+                  src={heroProduct?.imageUrl || '/images/products/master-2-base.webp'}
+                  alt={heroProduct?.name || '聚鑫华睿核心火锅底料'}
                   className="h-64 w-full object-cover transition-transform duration-500 hover:scale-105"
                 />
               </div>
@@ -98,14 +104,14 @@ export function HeroSection() {
                     SIGNATURE B2B SERIES
                   </span>
                   <h3 className="font-display text-lg font-bold text-white">
-                    大师2号 · 酶解牛油火锅底料
+                    {heroProduct?.name || '源头定制底料系列'}
                   </h3>
-                  <p className="text-xs text-white/65">
-                    源头直供 · 支持配方保密与柔性贴牌生产
+                  <p className="text-xs text-white/65 line-clamp-1">
+                    {heroProduct?.moq || '源头直供 · 支持配方保密与柔性贴牌生产'}
                   </p>
                 </div>
                 <Link
-                  href="/products/master-2-base"
+                  href={heroProduct ? `/products/${heroProduct.slug}` : '/products'}
                   className="shrink-0 rounded bg-brand-red/90 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-red"
                 >
                   查看参数
@@ -115,9 +121,9 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* 底部核心数据信任带 */}
+        {/* 底部核心数据信任带（动态来自后台配置） */}
         <div className="mt-16 grid grid-cols-2 gap-6 border-t border-white/10 pt-10 lg:grid-cols-4">
-          {CORE_METRICS.map((item) => (
+          {metrics.map((item) => (
             <div key={item.label} className="space-y-1">
               <div className="font-display text-3xl font-bold text-brand-gold sm:text-4xl">
                 {item.value}

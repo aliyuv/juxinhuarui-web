@@ -6,7 +6,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import { CRAFT_STEPS, OEM_STEPS, STABILITY_SYSTEMS } from '@/data/site-config';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
-export function CraftAndFactorySection() {
+export function CraftAndFactorySection({ stabilityImage }: { stabilityImage: string }) {
   return (
     <section id="factory" className="bg-ink-luxury py-20 lg:py-24 text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-20">
@@ -54,7 +54,7 @@ export function CraftAndFactorySection() {
               </p>
               <div className="overflow-hidden rounded-lg border border-white/10 bg-white p-2">
                 <img
-                  src="/images/banners/four-stability-systems.webp"
+                  src={stabilityImage}
                   alt="聚鑫华睿四大稳定系统实景"
                   loading="lazy"
                   className="w-full h-auto rounded object-cover"
