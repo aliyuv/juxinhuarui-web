@@ -10,7 +10,7 @@ out/
 prisma/dev.db
 prisma/dev.db-journal
 prisma/wecom-subscribers.json
-data/
+/data/
 
 # 测试与日志
 test-results/
