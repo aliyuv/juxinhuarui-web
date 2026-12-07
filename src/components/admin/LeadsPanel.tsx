@@ -22,11 +22,12 @@ const LEAD_STATUS_LABEL: Record<string, string> = {
 
 interface LeadsPanelProps {
   leads: Lead[];
+  canDelete?: boolean;
   onLeadsChange: (leads: Lead[]) => void;
   onNotify: (msg: string) => void;
 }
 
-export function LeadsPanel({ leads, onLeadsChange, onNotify }: LeadsPanelProps) {
+export function LeadsPanel({ leads, canDelete = true, onLeadsChange, onNotify }: LeadsPanelProps) {
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [keyword, setKeyword] = useState('');
@@ -260,7 +261,9 @@ export function LeadsPanel({ leads, onLeadsChange, onNotify }: LeadsPanelProps) 
                       </select>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {confirmDeleteId === lead.id ? (
+                      {!canDelete ? (
+                        <span className="text-[11px] text-brand-muted">仅超管可删</span>
+                      ) : confirmDeleteId === lead.id ? (
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"

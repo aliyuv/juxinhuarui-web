@@ -1,13 +1,22 @@
 /**
- * 管理员会话检查接口 GET /api/admin/session
+ * 管理员/编辑员会话检查接口 GET /api/admin/session
+ * 返回当前登录用户角色（SUPER_ADMIN / EDITOR），供前端按角色精准展示功能。
  */
 import { NextResponse } from 'next/server';
 import { authService } from '@/services/auth.service';
 
 export async function GET() {
-  const admin = await authService.requireAdmin();
-  if (!admin) {
+  const user = await authService.requireAdmin();
+  if (!user) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
-  return NextResponse.json({ authenticated: true, username: admin.username });
+  return NextResponse.json({
+    authenticated: true,
+    user: {
+      userId: user.userId,
+      username: user.username,
+      displayName: user.displayName,
+      role: user.role,
+    },
+  });
 }

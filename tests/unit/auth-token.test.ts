@@ -42,14 +42,21 @@ describe('JWE (AES-256-GCM) 深度加密与严格鉴权验证', () => {
     expect(decodedCipher).not.toContain('pwdSig');
   });
 
-  it('2. 合法 JWE 应当正确解密并返回包含 jti 的管理员身份', async () => {
+  it('2. 合法 JWE 应当正确解密并返回包含 RBAC 角色、tokenVersion 与 jti 的身份载荷', async () => {
     process.env.JWT_SECRET = 'test-super-strong-jwt-secret-key-at-least-32-bytes';
-    const token = await signAdminToken('admin');
-    const payload = await verifyAdminToken(token);
+    const editorToken = await signAdminToken({
+      userId: 2,
+      username: 'editor',
+      role: 'EDITOR',
+      tokenVersion: 3,
+    });
+    const payload = await verifyAdminToken(editorToken);
 
     expect(payload).not.toBeNull();
-    expect(payload?.username).toBe('admin');
-    expect(payload?.role).toBe('admin');
+    expect(payload?.userId).toBe(2);
+    expect(payload?.username).toBe('editor');
+    expect(payload?.role).toBe('EDITOR');
+    expect(payload?.tokenVersion).toBe(3);
     expect(payload?.jti).toMatch(/^[0-9a-f-]{36}$/i);
   });
 

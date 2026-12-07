@@ -79,3 +79,31 @@ model SiteSetting {
   value     String   // JSON 序列化后的配置内容
   updatedAt DateTime @updatedAt
 }
+
+/// 后台账号表（支持 SUPER_ADMIN 超级管理员 与 EDITOR 编辑员 双角色 RBAC 鉴权）
+model AdminUser {
+  id             Int       @id @default(autoincrement())
+  username       String    @unique
+  displayName    String
+  role           String    @default("EDITOR") // SUPER_ADMIN（超级管理员）| EDITOR（编辑员）
+  passwordHash   String    // scrypt 随机盐不可逆哈希（格式：scrypt$salt$hash）
+  tokenVersion   Int       @default(1)        // 改密或禁用时自增，令所有旧 JWE 令牌立即作废
+  failedAttempts Int       @default(0)        // 连续输错密码次数（>=5 自动锁定 15 分钟）
+  lockedUntil    DateTime?                    // 账号锁定截止时间
+  isActive       Boolean   @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+/// 后台登录审计日志表（记录成功/失败/锁定、IP、设备 UA 与时间戳）
+model LoginLog {
+  id        Int      @id @default(autoincrement())
+  username  String
+  role      String?
+  success   Boolean
+  reason    String?  // 如：登录成功 / 密码错误 / 账号已锁定 / 账号已禁用
+  ip        String
+  userAgent String?
+  createdAt DateTime @default(now())
+}

@@ -9,18 +9,18 @@ import { settingService } from '@/services/setting.service';
 import { reconnectWeComAiBot } from '@/services/wecom-aibot.service';
 
 export async function GET() {
-  const admin = await authService.requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: '未授权操作' }, { status: 401 });
+  const auth = await authService.requireSuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const data = await settingService.getNotificationSettings();
   return NextResponse.json({ data });
 }
 
 export async function PATCH(req: NextRequest) {
-  const admin = await authService.requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: '未授权操作' }, { status: 401 });
+  const auth = await authService.requireSuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   try {

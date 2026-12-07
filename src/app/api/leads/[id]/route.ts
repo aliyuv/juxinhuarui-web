@@ -46,9 +46,10 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const admin = await authService.requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: '未授权操作' }, { status: 401 });
+  // 删除客户线索属于高危操作，仅限 SUPER_ADMIN（超级管理员）执行，防止编辑员误删或恶意删线索
+  const auth = await authService.requireSuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const { id } = await context.params;

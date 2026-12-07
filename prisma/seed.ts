@@ -199,6 +199,29 @@ async function main() {
     console.log(`已写入 ${INITIAL_STORES.length} 条默认俏八妹门店。`);
   }
 
+  // 初始化默认超级管理员与编辑员账号（采用 scrypt 不可逆哈希存储）
+  const existingUsers = await prisma.adminUser.count();
+  if (existingUsers === 0) {
+    const { hashPassword } = await import('../src/lib/password');
+    await prisma.adminUser.createMany({
+      data: [
+        {
+          username: process.env.ADMIN_USERNAME?.trim() || 'admin',
+          displayName: '超级管理员',
+          role: 'SUPER_ADMIN',
+          passwordHash: hashPassword(process.env.ADMIN_PASSWORD || 'jxhr2025!ChangeMe'),
+        },
+        {
+          username: 'editor',
+          displayName: '内容编辑员',
+          role: 'EDITOR',
+          passwordHash: hashPassword(process.env.EDITOR_PASSWORD || 'Editor2025!Pass'),
+        },
+      ],
+    });
+    console.log('已初始化默认超级管理员（admin）与编辑员（editor）账号。');
+  }
+
   console.log('数据库初始化完成！已写入产品、新闻与门店数据。');
 }
 

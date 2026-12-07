@@ -1,16 +1,16 @@
 /**
- * 深度加密令牌模块（JWE: AES-256-GCM 认证加密 + HKDF-SHA256 密钥派生）
+ * 深度加密令牌模块（JWE: AES-256-GCM 认证加密 + HKDF-SHA256 密钥派生 + RBAC 角色与 tokenVersion）
  *
  * 安全设计说明：
  * 1. 使用 RFC 7516 JWE（alg: "dir", enc: "A256GCM"）而非明文 JWS（HS256），
  *    整个载荷为 256 位 AES-GCM 密文，即使令牌被截获也无法通过 Base64 解码查看任何字段。
- * 2. 严格校验签发者（iss）、受众（aud）、唯一令牌 ID（jti）与过期时间（exp）。
- * 3. 内嵌管理员密码指纹（pwdSig）：一旦在环境变量中修改 ADMIN_PASSWORD，
- *    所有已签发的旧令牌会毫秒级全部失效（强制全端下线）。
+ * 2. 严格校验签发者（iss）、受众（aud）、唯一令牌 ID（jti）、角色（SUPER_ADMIN / EDITOR）与过期时间（exp）。
+ * 3. 内嵌 tokenVersion 与密码指纹（pwdSig）：修改密码、禁用账号或轮换密码后，旧令牌毫秒级全部作废。
  * 4. 拒绝旧版 HS256 等非 JWE 令牌，防御算法降级攻击。
  */
 import crypto from 'node:crypto';
 import { EncryptJWT, jwtDecrypt } from 'jose';
+import type { AdminRole } from '@/repositories/admin-user.repository';
 
 export const ADMIN_COOKIE_NAME = 'jxhr_admin_token';
 
@@ -19,16 +19,13 @@ const TOKEN_AUDIENCE = 'juxinhuarui-admin';
 const HKDF_SALT = 'juxinhuarui-jwe-salt-v2';
 const HKDF_INFO = 'juxinhuarui-admin-session-a256gcm';
 
-// 仅作为单进程兜底熵，防止生产环境漏配 JWT_SECRET 时使用公开硬编码密钥
 const PROCESS_FALLBACK_ENTROPY = crypto.randomBytes(32).toString('hex');
 
-function getCurrentAdminPassword(): string {
+function getFallbackAdminPassword(): string {
   return process.env.ADMIN_PASSWORD || 'jxhr2025!ChangeMe';
 }
 
-/**
- * 通过 HKDF-SHA256 派生标准 32 字节（256-bit）AES-256-GCM 加密密钥
- */
+/** 通过 HKDF-SHA256 派生标准 32 字节（256-bit）AES-256-GCM 加密密钥 */
 function deriveAes256Key(): Uint8Array {
   const envSecret = process.env.JWT_SECRET?.trim();
   let masterMaterial: string;
@@ -39,20 +36,20 @@ function deriveAes256Key(): Uint8Array {
     console.error(
       '[Security] 警告：生产环境未配置长度 >= 16 的 JWT_SECRET，已启用基于密码与进程熵的派生密钥！请尽快在环境变量中配置强 JWT_SECRET。'
     );
-    masterMaterial = `${getCurrentAdminPassword()}::${PROCESS_FALLBACK_ENTROPY}`;
+    masterMaterial = `${getFallbackAdminPassword()}::${PROCESS_FALLBACK_ENTROPY}`;
   } else {
-    masterMaterial = `dev-local-only::${getCurrentAdminPassword()}`;
+    masterMaterial = `dev-local-only::${getFallbackAdminPassword()}`;
   }
 
   const derived = crypto.hkdfSync('sha256', masterMaterial, HKDF_SALT, HKDF_INFO, 32);
   return new Uint8Array(derived);
 }
 
-/** 计算当前管理员密码的不可逆 HMAC 指纹，用于改密后全端踢下线 */
-function computePasswordSignature(key: Uint8Array): string {
+/** 计算密码指纹，支持环境变量改密后旧令牌即时失效 */
+function computePasswordSignature(key: Uint8Array, passwordRef?: string): string {
   return crypto
     .createHmac('sha256', key)
-    .update(getCurrentAdminPassword())
+    .update(passwordRef ?? getFallbackAdminPassword())
     .digest('hex')
     .slice(0, 24);
 }
@@ -65,18 +62,45 @@ function timingSafeEqualStr(a: string, b: string): boolean {
 }
 
 export interface AdminTokenPayload {
+  userId: number;
   username: string;
-  role: 'admin';
+  role: AdminRole;
+  tokenVersion: number;
   jti: string;
 }
 
+export interface SignAdminTokenInput {
+  userId?: number;
+  username: string;
+  role?: AdminRole;
+  tokenVersion?: number;
+}
+
 /** 签发 AES-256-GCM 深度加密的 JWE 管理员令牌（有效期 12 小时） */
-export async function signAdminToken(username: string): Promise<string> {
+export async function signAdminToken(
+  input: string | SignAdminTokenInput
+): Promise<string> {
+  const normalized: Required<SignAdminTokenInput> =
+    typeof input === 'string'
+      ? { userId: 1, username: input, role: 'SUPER_ADMIN', tokenVersion: 1 }
+      : {
+          userId: input.userId ?? 1,
+          username: input.username,
+          role: input.role ?? 'SUPER_ADMIN',
+          tokenVersion: input.tokenVersion ?? 1,
+        };
+
   const key = deriveAes256Key();
   const jti = crypto.randomUUID();
   const pwdSig = computePasswordSignature(key);
 
-  return new EncryptJWT({ username, role: 'admin', pwdSig })
+  return new EncryptJWT({
+    userId: normalized.userId,
+    username: normalized.username,
+    role: normalized.role,
+    tokenVersion: normalized.tokenVersion,
+    pwdSig,
+  })
     .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
     .setIssuedAt()
     .setIssuer(TOKEN_ISSUER)
@@ -86,9 +110,8 @@ export async function signAdminToken(username: string): Promise<string> {
     .encrypt(key);
 }
 
-/** 解密并严格校验 JWE 管理员令牌；任何篡改、降级、过期或改密后均返回 null */
+/** 解密并严格校验 JWE 令牌；任何篡改、降级、过期或改密后均返回 null */
 export async function verifyAdminToken(token: string): Promise<AdminTokenPayload | null> {
-  // JWE Compact 格式严格为 5 段（header..iv.ciphertext.tag），直接拒绝 3 段明文 JWS
   if (!token || token.split('.').length !== 5) {
     return null;
   }
@@ -106,24 +129,28 @@ export async function verifyAdminToken(token: string): Promise<AdminTokenPayload
       return null;
     }
 
+    const validRole = payload.role === 'SUPER_ADMIN' || payload.role === 'EDITOR';
     if (
+      typeof payload.userId !== 'number' ||
       typeof payload.username !== 'string' ||
-      payload.role !== 'admin' ||
+      !validRole ||
+      typeof payload.tokenVersion !== 'number' ||
       typeof payload.jti !== 'string' ||
       typeof payload.pwdSig !== 'string'
     ) {
       return null;
     }
 
-    // 校验密码指纹：若管理员已修改 ADMIN_PASSWORD，旧令牌立即失效
     const expectedPwdSig = computePasswordSignature(key);
     if (!timingSafeEqualStr(payload.pwdSig, expectedPwdSig)) {
       return null;
     }
 
     return {
+      userId: payload.userId,
       username: payload.username,
-      role: 'admin',
+      role: payload.role as AdminRole,
+      tokenVersion: payload.tokenVersion,
       jti: payload.jti,
     };
   } catch {

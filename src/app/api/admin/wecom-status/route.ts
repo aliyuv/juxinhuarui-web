@@ -6,18 +6,18 @@ import { authService } from '@/services/auth.service';
 import { getWeComBotStatus, sendWeComTestNotification } from '@/services/wecom-aibot.service';
 
 export async function GET() {
-  const admin = await authService.requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: '未授权操作' }, { status: 401 });
+  const auth = await authService.requireSuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const status = await getWeComBotStatus();
   return NextResponse.json({ data: status });
 }
 
 export async function POST() {
-  const admin = await authService.requireAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: '未授权操作' }, { status: 401 });
+  const auth = await authService.requireSuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
   const result = await sendWeComTestNotification();
   return NextResponse.json(result, { status: result.ok ? 200 : 400 });
