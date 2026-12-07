@@ -65,7 +65,12 @@ export function AdminDashboard() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [settings, setSettings] = useState<SiteSettingsData | null>(null);
-  const [notifications, setNotifications] = useState<NotificationSettings | null>(null);
+  const [notifications, setNotifications] = useState<NotificationSettings>({
+    webhookUrl: '',
+    wecomBotId: '',
+    wecomBotSecret: '',
+    wecomTargetId: '',
+  });
   const [wecomStatus, setWecomStatus] = useState<WeComStatus | null>(null);
   const [adminUsers, setAdminUsers] = useState<AdminUserItem[]>([]);
   const [loginLogs, setLoginLogs] = useState<LoginLogItem[]>([]);
@@ -435,10 +440,16 @@ export function AdminDashboard() {
         {activeTab === 'stores' && (
           <StoresPanel stores={stores} onStoresChange={setStores} onNotify={setNotice} />
         )}
-        {isSuperAdmin && activeTab === 'settings' && settings && (
-          <SettingsPanel settings={settings} onSettingsChange={setSettings} onNotify={setNotice} />
+        {isSuperAdmin && activeTab === 'settings' && (
+          settings ? (
+            <SettingsPanel settings={settings} onSettingsChange={setSettings} onNotify={setNotice} />
+          ) : (
+            <div className="rounded-xl border border-brand-ink/10 bg-white p-8 text-center text-sm text-brand-muted">
+              正在加载站点设置...
+            </div>
+          )
         )}
-        {isSuperAdmin && activeTab === 'notifications' && notifications && (
+        {isSuperAdmin && activeTab === 'notifications' && (
           <NotificationsPanel
             initialConfig={notifications}
             isVercel={wecomStatus?.isVercel}

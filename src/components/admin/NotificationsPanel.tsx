@@ -6,7 +6,7 @@
  * - 通道 1：企业微信群机器人 Webhook（Vercel & 云服务器 100% 通用，强烈推荐）
  * - 通道 2：企业微信智能机器人 BotID / Secret / 接收人（Docker/云服务器长连接模式）
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { BellRing, Eye, EyeOff, Save, Send } from 'lucide-react';
 import type { NotificationSettings } from '@/services/setting.service';
 
@@ -28,6 +28,11 @@ export function NotificationsPanel({
   const [form, setForm] = useState<NotificationSettings>(initialConfig);
   const [showSecret, setShowSecret] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // 当接口异步加载到数据库已保存的配置时，自动同步到表单
+  useEffect(() => {
+    setForm(initialConfig);
+  }, [initialConfig]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
