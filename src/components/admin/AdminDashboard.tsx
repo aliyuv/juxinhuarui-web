@@ -121,7 +121,7 @@ export function AdminDashboard() {
   }
 
   useEffect(() => {
-    fetch('/api/admin/session')
+    fetch('/api/admin/session', { cache: 'no-store' })
       .then(async (res) => {
         if (res.ok) {
           const json = await res.json();

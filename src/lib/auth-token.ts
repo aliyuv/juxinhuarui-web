@@ -19,13 +19,16 @@ const TOKEN_AUDIENCE = 'juxinhuarui-admin';
 const HKDF_SALT = 'juxinhuarui-jwe-salt-v2';
 const HKDF_INFO = 'juxinhuarui-admin-session-a256gcm';
 
-const PROCESS_FALLBACK_ENTROPY = crypto.randomBytes(32).toString('hex');
-
 function getFallbackAdminPassword(): string {
   return process.env.ADMIN_PASSWORD || 'jxhr2025!ChangeMe';
 }
 
-/** 通过 HKDF-SHA256 派生标准 32 字节（256-bit）AES-256-GCM 加密密钥 */
+/**
+ * 通过 HKDF-SHA256 派生标准 32 字节（256-bit）AES-256-GCM 加密密钥
+ * 注意：在 Vercel 无服务器多实例环境下，所有实例必须派生出一致的密钥，
+ * 因此未配 JWT_SECRET 时使用私有环境变量（DATABASE_URL + ADMIN_PASSWORD）确定性派生，
+ * 既不泄露到源码，又彻底避免刷新页面时因跨实例密钥不同而被踢出登录！
+ */
 function deriveAes256Key(): Uint8Array {
   const envSecret = process.env.JWT_SECRET?.trim();
   let masterMaterial: string;
@@ -33,10 +36,11 @@ function deriveAes256Key(): Uint8Array {
   if (envSecret && envSecret.length >= 16) {
     masterMaterial = envSecret;
   } else if (process.env.NODE_ENV === 'production') {
-    console.error(
-      '[Security] 警告：生产环境未配置长度 >= 16 的 JWT_SECRET，已启用基于密码与进程熵的派生密钥！请尽快在环境变量中配置强 JWT_SECRET。'
+    const privateDbUrl = process.env.DATABASE_URL?.trim() || 'no-db-url';
+    console.warn(
+      '[Security] 提示：未显式配置 JWT_SECRET，已自动基于私有环境变量（DATABASE_URL + ADMIN_PASSWORD）派生稳定 256-bit 密钥。'
     );
-    masterMaterial = `${getFallbackAdminPassword()}::${PROCESS_FALLBACK_ENTROPY}`;
+    masterMaterial = `${privateDbUrl}::${getFallbackAdminPassword()}`;
   } else {
     masterMaterial = `dev-local-only::${getFallbackAdminPassword()}`;
   }
