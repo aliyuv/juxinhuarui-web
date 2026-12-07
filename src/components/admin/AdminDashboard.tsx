@@ -13,6 +13,7 @@ import type { Lead, NewsArticle, Product, Store } from '@prisma/client';
 import {
   ArrowLeft,
   BellRing,
+  CheckCircle2,
   Inbox,
   LogOut,
   MapPin,
@@ -22,6 +23,7 @@ import {
   Settings,
   ShieldCheck,
   UserCheck,
+  XCircle,
 } from 'lucide-react';
 import type { AdminRole } from '@/repositories/admin-user.repository';
 import type { NotificationSettings, SiteSettingsData } from '@/services/setting.service';
@@ -51,13 +53,19 @@ interface WeComStatus {
   subscribers: string[];
 }
 
-export function AdminDashboard() {
-  const [authChecked, setAuthChecked] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+interface AuthDialogState {
+  type: 'success' | 'error';
+  title: string;
+  message: string;
+}
+
+export function AdminDashboard({ initialUser = null }: { initialUser?: CurrentUser | null }) {
+  const [authenticated, setAuthenticated] = useState(Boolean(initialUser));
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(initialUser);
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [authDialog, setAuthDialog] = useState<AuthDialogState | null>(null);
 
   const [activeTab, setActiveTab] = useState<Tab>('leads');
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -120,39 +128,57 @@ export function AdminDashboard() {
     }
   }
 
+  // 已在服务端完成登录态校验，进入页面后直接静默拉取业务数据（零闪屏）
   useEffect(() => {
-    fetch('/api/admin/session', { cache: 'no-store' })
-      .then(async (res) => {
-        if (res.ok) {
-          const json = await res.json();
-          if (json.user) {
-            setAuthenticated(true);
-            setCurrentUser(json.user);
-            void loadAllData(json.user.role);
-          }
-        }
-      })
-      .finally(() => setAuthChecked(true));
+    if (initialUser) {
+      void loadAllData(initialUser.role);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setLoginError('');
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setLoginError(json.error || '登录失败');
-      return;
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const errMsg = json.error || '账号或密码错误，请重新输入';
+        setLoginError(errMsg);
+        setAuthDialog({
+          type: 'error',
+          title: '登录失败',
+          message: errMsg,
+        });
+        return;
+      }
+
+      setAuthenticated(true);
+      setCurrentUser(json.user);
+      setActiveTab('leads');
+      setPassword('');
+      setAuthDialog({
+        type: 'success',
+        title: '登录成功',
+        message: `欢迎回来，${json.user.displayName}（${json.user.role === 'SUPER_ADMIN' ? '超级管理员' : '编辑员'}）！`,
+      });
+      setTimeout(() => {
+        setAuthDialog((prev) => (prev?.type === 'success' ? null : prev));
+      }, 2200);
+      await loadAllData(json.user.role);
+    } catch {
+      const errMsg = '网络异常，无法连接登录服务，请稍后重试';
+      setLoginError(errMsg);
+      setAuthDialog({
+        type: 'error',
+        title: '登录失败',
+        message: errMsg,
+      });
     }
-    setAuthenticated(true);
-    setCurrentUser(json.user);
-    setActiveTab('leads');
-    setPassword('');
-    await loadAllData(json.user.role);
   }
 
   async function handleLogout() {
@@ -168,17 +194,43 @@ export function AdminDashboard() {
     setNotice(json.message || (res.ok ? '测试消息发送成功' : '测试消息发送失败'));
   }
 
-  if (!authChecked) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-brand-ink text-white text-sm">
-        正在检查登录状态...
+  const authModalElement = authDialog ? (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={authDialog.title}
+    >
+      <div className="w-full max-w-sm rounded-2xl border border-brand-ink/10 bg-white p-6 text-center shadow-elevated space-y-4">
+        {authDialog.type === 'success' ? (
+          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+        ) : (
+          <XCircle className="mx-auto h-12 w-12 text-brand-red" />
+        )}
+        <div className="space-y-1.5">
+          <h3 className="font-display text-xl font-bold text-brand-ink">{authDialog.title}</h3>
+          <p className="text-sm text-brand-muted leading-relaxed">{authDialog.message}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAuthDialog(null)}
+          className={`w-full rounded-lg py-2.5 text-sm font-semibold text-white transition-colors ${
+            authDialog.type === 'success'
+              ? 'bg-emerald-600 hover:bg-emerald-700'
+              : 'bg-brand-red hover:bg-brand-redDark'
+          }`}
+        >
+          {authDialog.type === 'success' ? '进入管理后台' : '我知道了'}
+        </button>
       </div>
-    );
-  }
+    </div>
+  ) : null;
 
   if (!authenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-ink-luxury px-4">
+      <>
+        {authModalElement}
+        <div className="min-h-screen flex items-center justify-center bg-ink-luxury px-4">
         <div className="w-full max-w-md rounded-2xl border border-brand-gold/30 bg-brand-paper p-8 shadow-elevated">
           <div className="text-center mb-6">
             <ShieldCheck className="mx-auto h-10 w-10 text-brand-red" />
@@ -232,6 +284,7 @@ export function AdminDashboard() {
           </div>
         </div>
       </div>
+      </>
     );
   }
 
@@ -239,7 +292,9 @@ export function AdminDashboard() {
   const pendingLeadCount = leads.filter((l) => l.status === 'NEW').length;
 
   return (
-    <div className="min-h-screen bg-brand-paper">
+    <>
+      {authModalElement}
+      <div className="min-h-screen bg-brand-paper">
       {/* 后台顶部栏 */}
       <header className="bg-brand-ink text-white border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
@@ -473,5 +528,6 @@ export function AdminDashboard() {
         )}
       </div>
     </div>
+    </>
   );
 }
