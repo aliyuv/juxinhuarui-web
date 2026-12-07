@@ -32,10 +32,10 @@ export async function POST(req: NextRequest) {
     const isSecureCookie = process.env.COOKIE_SECURE === 'true' || process.env.VERCEL === '1';
     response.cookies.set(ADMIN_COOKIE_NAME, result.token, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: 'strict',
       secure: isSecureCookie,
       path: '/',
-      maxAge: 60 * 60 * 24, // 24小时
+      maxAge: 60 * 60 * 12, // 12小时（与 JWE 过期时间一致）
     });
     return response;
   } catch {

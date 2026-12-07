@@ -9,7 +9,7 @@ export async function POST() {
   const isSecureCookie = process.env.COOKIE_SECURE === 'true' || process.env.VERCEL === '1';
   response.cookies.set(ADMIN_COOKIE_NAME, '', {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'strict',
     secure: isSecureCookie,
     path: '/',
     maxAge: 0,
