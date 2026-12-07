@@ -28,8 +28,8 @@ export async function POST(req: NextRequest) {
     }
 
     const response = NextResponse.json({ message: '登录成功', username: parsed.data.username });
-    // 仅当明确配置 COOKIE_SECURE=true（已开启 HTTPS）时启用 Secure，避免临时 IP/HTTP 环境无法登录
-    const isSecureCookie = process.env.COOKIE_SECURE === 'true';
+    // Vercel 自带 HTTPS 或显式开启 COOKIE_SECURE=true 时启用 Secure Cookie
+    const isSecureCookie = process.env.COOKIE_SECURE === 'true' || process.env.VERCEL === '1';
     response.cookies.set(ADMIN_COOKIE_NAME, result.token, {
       httpOnly: true,
       sameSite: 'lax',

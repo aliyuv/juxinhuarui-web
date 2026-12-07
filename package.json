@@ -4,8 +4,10 @@
   "private": true,
   "description": "四川聚鑫华睿食品有限公司官网 & 俏八妹第三代地摊火锅品牌全栈系统",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
+    "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "prisma generate",

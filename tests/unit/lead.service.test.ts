@@ -20,6 +20,7 @@ describe('leadService.submitLead 业务逻辑', () => {
       district: null,
       productInterest: '大师2号底料',
       message: '需要定制牛油底料',
+      followUpNote: null,
       status: 'NEW',
       createdAt: new Date(),
       updatedAt: new Date(),

@@ -24,6 +24,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '未授权操作，请先登录后台' }, { status: 401 });
   }
 
+  if (process.env.VERCEL === '1') {
+    return NextResponse.json(
+      { error: 'Vercel 无服务器环境不支持本地磁盘上传，请直接粘贴图片外链 URL（或在云服务器部署使用本地上传）' },
+      { status: 400 }
+    );
+  }
+
   try {
     const formData = await req.formData();
     const file = formData.get('file');
