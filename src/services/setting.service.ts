@@ -49,6 +49,14 @@ export interface PotItem {
   image: string;
 }
 
+/** 企微与 Webhook 通知配置（仅后台管理员可读写，不通过公开接口暴露） */
+export interface NotificationSettings {
+  webhookUrl: string;
+  wecomBotId: string;
+  wecomBotSecret: string;
+  wecomTargetId: string;
+}
+
 export interface SiteSettingsData {
   contact: ContactSettings;
   metrics: MetricItem[];
@@ -127,6 +135,13 @@ const settingsPatchSchema = z.object({
     .optional(),
 });
 
+const notificationSchema = z.object({
+  webhookUrl: z.string().trim().max(500).default(''),
+  wecomBotId: z.string().trim().max(120).default(''),
+  wecomBotSecret: z.string().trim().max(200).default(''),
+  wecomTargetId: z.string().trim().max(300).default(''),
+});
+
 function safeParseJson<T>(raw: string | undefined, fallback: T): T {
   if (!raw) return fallback;
   try {
@@ -181,5 +196,44 @@ export const settingService = {
 
     const updated = await this.getSiteSettings();
     return { ok: true as const, status: 200, data: updated };
+  },
+
+  /** 读取通知配置（优先使用后台保存在数据库中的配置，未填时回退 .env） */
+  async getNotificationSettings(): Promise<NotificationSettings> {
+    const envDefaults: NotificationSettings = {
+      webhookUrl: process.env.WEBHOOK_URL?.trim() || '',
+      wecomBotId: process.env.WECOM_BOT_ID?.trim() || '',
+      wecomBotSecret: process.env.WECOM_BOT_SECRET?.trim() || '',
+      wecomTargetId: process.env.WECOM_TARGET_ID?.trim() || '',
+    };
+
+    try {
+      const rows = await settingRepository.findAll();
+      const raw = rows.find((r) => r.key === 'notifications')?.value;
+      if (!raw) return envDefaults;
+      const saved = safeParseJson<Partial<NotificationSettings>>(raw, {});
+      return {
+        webhookUrl: saved.webhookUrl ?? envDefaults.webhookUrl,
+        wecomBotId: saved.wecomBotId ?? envDefaults.wecomBotId,
+        wecomBotSecret: saved.wecomBotSecret ?? envDefaults.wecomBotSecret,
+        wecomTargetId: saved.wecomTargetId ?? envDefaults.wecomTargetId,
+      };
+    } catch {
+      return envDefaults;
+    }
+  },
+
+  /** 保存后台提交的通知配置 */
+  async saveNotificationSettings(rawInput: unknown) {
+    const parsed = notificationSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        ok: false as const,
+        status: 400,
+        error: parsed.error.issues[0]?.message || '通知配置格式有误',
+      };
+    }
+    await settingRepository.upsert('notifications', JSON.stringify(parsed.data));
+    return { ok: true as const, status: 200, data: parsed.data };
   },
 };

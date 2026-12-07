@@ -1,18 +1,17 @@
 /**
- * 企业微信智能机器人（WebSocket 长连接模式）通知服务
+ * 企业微信智能机器人（WebSocket 长连接）与统一通知测试服务
  *
- * 特点：
- * 1. 基于官方 @wecom/aibot-node-sdk 建立长连接，无需公网 IP 与域名即可本地/内网运行。
- * 2. 支持“发一句话自动绑定”：在企业微信单聊给机器人发送“绑定”（或在群里 @机器人 发送“绑定”），
- *    机器人会自动记录您的 userid / chatid 到本地 prisma/wecom-subscribers.json，之后所有官网预约实时推送。
- * 3. 也支持在 .env 中通过 WECOM_TARGET_ID 手动配置接收人。
+ * 升级后：
+ * - 自动从数据库 SiteSetting（后台可视配置）读取 BotID / Secret / TargetID / WebhookURL，未填时回退 .env。
+ * - 常驻服务器（Docker/ECS/本地）自动建立 WebSocket 长连接，且后台改完配置自动热重连。
+ * - Vercel Serverless 环境优先通过企业微信群机器人 Webhook（HTTP POST）实现 100% 稳定推送。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Lead } from '@prisma/client';
 import { WSClient } from '@wecom/aibot-node-sdk';
+import { settingService } from '@/services/setting.service';
 
-// 将动态绑定文件保存到持久化数据目录（Docker 下挂载为 /app/data 独立数据卷，重建容器不丢失）
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 const SUBSCRIBERS_FILE = path.join(DATA_DIR, 'wecom-subscribers.json');
 
@@ -26,6 +25,7 @@ interface WeComBotGlobalState {
   client: WSClient | null;
   authenticated: boolean;
   connecting: boolean;
+  activeBotId: string;
 }
 
 const globalForWeCom = globalThis as unknown as {
@@ -38,19 +38,22 @@ function getState(): WeComBotGlobalState {
       client: null,
       authenticated: false,
       connecting: false,
+      activeBotId: '',
     };
   }
   return globalForWeCom.wecomBotState;
 }
 
-/** 读取所有已绑定的接收目标（.env 手动配置 + 企微发消息自动绑定的会话） */
-export function getWeComSubscribers(): string[] {
+/** 读取所有已绑定的接收目标（后台配置/环境变量 + 企微发消息自动绑定的会话） */
+export async function getWeComSubscribers(extraTargets?: string): Promise<string[]> {
   const ids = new Set<string>();
 
-  const envTargets = process.env.WECOM_TARGET_ID?.split(',')
+  const targetStr = extraTargets ?? (await settingService.getNotificationSettings()).wecomTargetId;
+  targetStr
+    ?.split(',')
     .map((s) => s.trim())
-    .filter(Boolean);
-  envTargets?.forEach((id) => ids.add(id));
+    .filter(Boolean)
+    .forEach((id) => ids.add(id));
 
   try {
     if (fs.existsSync(SUBSCRIBERS_FILE)) {
@@ -69,6 +72,7 @@ export function getWeComSubscribers(): string[] {
 }
 
 function saveSubscriber(targetId: string, action: 'add' | 'remove') {
+  if (process.env.VERCEL === '1') return;
   const current = new Set<string>();
   try {
     if (fs.existsSync(SUBSCRIBERS_FILE)) {
@@ -84,10 +88,13 @@ function saveSubscriber(targetId: string, action: 'add' | 'remove') {
   fs.writeFileSync(SUBSCRIBERS_FILE, JSON.stringify(Array.from(current), null, 2), 'utf8');
 }
 
-/** 启动并维护企业微信智能机器人长连接（单例防重复） */
-export function initWeComAiBot() {
-  const botId = process.env.WECOM_BOT_ID?.trim();
-  const secret = process.env.WECOM_BOT_SECRET?.trim();
+/** 启动并维护企业微信智能机器人长连接（从数据库/环境变量读取配置） */
+export async function initWeComAiBot() {
+  if (process.env.VERCEL === '1') return null;
+
+  const cfg = await settingService.getNotificationSettings();
+  const botId = cfg.wecomBotId.trim();
+  const secret = cfg.wecomBotSecret.trim();
   if (!botId || !secret) {
     return null;
   }
@@ -98,6 +105,7 @@ export function initWeComAiBot() {
   }
 
   state.connecting = true;
+  state.activeBotId = botId;
   const client = new WSClient({ botId, secret });
   state.client = client;
 
@@ -116,7 +124,6 @@ export function initWeComAiBot() {
     console.error('[WeComAiBot] 连接异常:', err?.message || err);
   });
 
-  // 监听用户在企业微信发给机器人的文本消息，实现“发一句绑定即可接收通知”
   client.on('message.text', async (frame) => {
     const body = frame.body;
     if (!body) return;
@@ -138,23 +145,6 @@ export function initWeComAiBot() {
         return;
       }
 
-      if (text.includes('测试')) {
-        saveSubscriber(targetId, 'add');
-        await client.replyStream(
-          frame,
-          streamId,
-          [
-            `### ✅ 聚鑫华睿官网 · 推送通道测试成功`,
-            `> 当前接收目标：${targetLabel}（\`${targetId}\`）`,
-            `- **测试状态**：长连接正常，官网新预约将秒级送达此处`,
-            `- 发送「取消绑定」可随时关闭通知`,
-          ].join('\n'),
-          true
-        );
-        return;
-      }
-
-      // 默认：发送“绑定”或任意首次问候消息，均自动绑定并友好回复
       saveSubscriber(targetId, 'add');
       await client.replyStream(
         frame,
@@ -162,17 +152,10 @@ export function initWeComAiBot() {
         [
           `### 🎉 已成功绑定「聚鑫华睿官网」实时线索通知！`,
           `> 接收会话：${targetLabel}（\`${targetId}\`）`,
-          ``,
-          `此后只要有客户在官网提交：`,
-          `- **B2B 供应链试样 / OEM 贴牌咨询**`,
-          `- **俏八妹第三代地摊火锅加盟预约**`,
-          `- **官网综合商务留言**`,
-          ``,
-          `我都会第一时间把客户姓名、电话、需求推送到这里。回复「测试」可测试推送，回复「取消绑定」可关闭。`,
+          `- 官网新提交的试样、OEM 定制与加盟预约都会第一时间推送到这里。`,
         ].join('\n'),
         true
       );
-      console.log(`[WeComAiBot] 已自动绑定接收目标: ${targetId} (${body.chattype})`);
     } catch (err) {
       console.error('[WeComAiBot] 回复绑定消息失败:', err);
     }
@@ -182,25 +165,33 @@ export function initWeComAiBot() {
   return client;
 }
 
-/** 将官网新提交的客户线索格式化为 Markdown 并推送至所有已绑定的企业微信会话 */
-export async function pushLeadToWeComAiBot(lead: Lead): Promise<boolean> {
-  const botId = process.env.WECOM_BOT_ID?.trim();
-  const secret = process.env.WECOM_BOT_SECRET?.trim();
-  if (!botId || !secret) {
-    return false;
-  }
-
-  const client = initWeComAiBot();
+/** 后台修改 BotID / Secret 后，断开旧连接并使用新配置热重连 */
+export async function reconnectWeComAiBot() {
   const state = getState();
-  const subscribers = getWeComSubscribers();
-
-  if (!client || !state.authenticated) {
-    console.warn('[WeComAiBot] 机器人尚未完成长连接认证，本次跳过推送（线索已安全入库）。');
-    return false;
+  if (state.client) {
+    try {
+      state.client.disconnect();
+    } catch {}
+    state.client = null;
+    state.authenticated = false;
+    state.connecting = false;
+    state.activeBotId = '';
   }
+  return initWeComAiBot();
+}
 
-  if (subscribers.length === 0) {
-    console.warn('[WeComAiBot] 尚未绑定任何接收人：请在企业微信里给机器人发送“绑定”即可自动开启推送！');
+/** 将官网新提交的客户线索推送至所有已绑定的企业微信智能机器人会话 */
+export async function pushLeadToWeComAiBot(lead: Lead): Promise<boolean> {
+  if (process.env.VERCEL === '1') return false;
+
+  const cfg = await settingService.getNotificationSettings();
+  if (!cfg.wecomBotId || !cfg.wecomBotSecret) return false;
+
+  const client = await initWeComAiBot();
+  const state = getState();
+  const subscribers = await getWeComSubscribers(cfg.wecomTargetId);
+
+  if (!client || !state.authenticated || subscribers.length === 0) {
     return false;
   }
 
@@ -227,7 +218,6 @@ export async function pushLeadToWeComAiBot(lead: Lead): Promise<boolean> {
         markdown: { content: markdownContent },
       });
       anyOk = true;
-      console.log(`[WeComAiBot] ✅ 线索 #${lead.id} 已成功推送至企业微信会话: ${targetId}`);
     } catch (err) {
       console.error(`[WeComAiBot] 推送至 ${targetId} 失败:`, err);
     }
@@ -235,50 +225,103 @@ export async function pushLeadToWeComAiBot(lead: Lead): Promise<boolean> {
   return anyOk;
 }
 
-/** 获取当前企业微信智能机器人在线状态与已绑定接收人（供后台状态栏展示） */
-export function getWeComBotStatus() {
-  const configured = Boolean(process.env.WECOM_BOT_ID?.trim() && process.env.WECOM_BOT_SECRET?.trim());
+/** 获取当前通知通道状态（供后台顶部状态栏展示） */
+export async function getWeComBotStatus() {
+  const cfg = await settingService.getNotificationSettings();
+  const hasWebhook = Boolean(cfg.webhookUrl.trim());
+  const hasAiBot = Boolean(cfg.wecomBotId.trim() && cfg.wecomBotSecret.trim());
   const state = getState();
+  const subscribers = await getWeComSubscribers(cfg.wecomTargetId);
+  const isVercel = process.env.VERCEL === '1';
+
   return {
-    configured,
-    authenticated: state.authenticated,
-    subscribers: getWeComSubscribers(),
+    isVercel,
+    hasWebhook,
+    configured: hasWebhook || hasAiBot,
+    authenticated: hasWebhook || state.authenticated,
+    modeLabel: hasWebhook
+      ? '企微群机器人已就绪'
+      : state.authenticated
+        ? '智能机器人长连接在线'
+        : isVercel && hasAiBot
+          ? 'Vercel 请配群 Webhook'
+          : '未配置通知',
+    subscribers,
   };
 }
 
-/** 从管理后台手动发送一条企业微信测试通知，验证实时推送链路 */
+/** 从管理后台一键发送企业微信测试通知（同时兼容 Vercel 群 Webhook 与服务器长连接） */
 export async function sendWeComTestNotification(): Promise<{ ok: boolean; message: string }> {
-  const status = getWeComBotStatus();
-  if (!status.configured) {
-    return { ok: false, message: '尚未在 .env 中配置 WECOM_BOT_ID 与 WECOM_BOT_SECRET' };
-  }
-  if (!status.authenticated) {
-    return { ok: false, message: '企业微信机器人长连接尚未认证在线，请检查 BotID/Secret' };
-  }
-  if (status.subscribers.length === 0) {
-    return { ok: false, message: '尚未绑定接收人，请在企微给机器人发一句“绑定”或在 .env 配置 WECOM_TARGET_ID' };
-  }
+  const cfg = await settingService.getNotificationSettings();
+  const isVercel = process.env.VERCEL === '1';
+  const results: string[] = [];
 
-  const client = getState().client;
-  if (!client) return { ok: false, message: '客户端未初始化' };
-
-  const content = [
-    `### ✅ 聚鑫华睿官网后台 · 企微推送测试`,
-    `> 测试时间：${new Date().toLocaleString('zh-CN')}`,
-    `- 当前绑定接收人：${status.subscribers.join('、')}`,
-    `- 官网预约推送链路正常！`,
-  ].join('\n');
-
-  let sent = 0;
-  for (const targetId of status.subscribers) {
+  // 通道 1：企业微信群机器人 / 通用 HTTP Webhook（Vercel & 云服务器 100% 通用）
+  if (cfg.webhookUrl.trim()) {
     try {
-      await client.sendMessage(targetId, { msgtype: 'markdown', markdown: { content } });
-      sent++;
+      const res = await fetch(cfg.webhookUrl.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          msgtype: 'markdown',
+          markdown: {
+            content: [
+              `### ✅ 聚鑫华睿官网后台 · 推送通道测试成功`,
+              `> 发送时间：${new Date().toLocaleString('zh-CN')}`,
+              `- 当前模式：企业微信群机器人 Webhook`,
+              `- 官网所有新预约线索都将实时推送到此群！`,
+            ].join('\n'),
+          },
+        }),
+      });
+      if (res.ok) {
+        results.push('群机器人 Webhook 测试消息发送成功');
+      } else {
+        return { ok: false, message: `Webhook 返回异常状态码 HTTP ${res.status}，请核对链接是否正确` };
+      }
     } catch (err) {
-      console.error(`[WeComAiBot] 测试消息发送至 ${targetId} 失败:`, err);
+      return { ok: false, message: `Webhook 请求失败：${String(err)}` };
     }
   }
-  return sent > 0
-    ? { ok: true, message: `测试消息已成功发送给 ${sent} 个接收会话` }
-    : { ok: false, message: '测试消息发送失败，请查看服务端日志' };
+
+  // 通道 2：企业微信智能机器人长连接（仅非 Vercel 常驻服务器）
+  if (!isVercel && cfg.wecomBotId.trim() && cfg.wecomBotSecret.trim()) {
+    const state = getState();
+    const subscribers = await getWeComSubscribers(cfg.wecomTargetId);
+    if (state.client && state.authenticated && subscribers.length > 0) {
+      const content = [
+        `### ✅ 聚鑫华睿官网后台 · 企微智能机器人测试`,
+        `> 测试时间：${new Date().toLocaleString('zh-CN')}`,
+        `- 接收人：${subscribers.join('、')}`,
+        `- 官网预约推送链路正常！`,
+      ].join('\n');
+
+      let sent = 0;
+      for (const targetId of subscribers) {
+        try {
+          await state.client.sendMessage(targetId, { msgtype: 'markdown', markdown: { content } });
+          sent++;
+        } catch {}
+      }
+      if (sent > 0) results.push(`智能机器人已推送至 ${sent} 个会话`);
+    }
+  }
+
+  if (results.length > 0) {
+    return { ok: true, message: `✅ ${results.join('；')}` };
+  }
+
+  if (isVercel) {
+    return {
+      ok: false,
+      message:
+        'Vercel 环境下请点击「站点设置 & FAQ」，在「企业微信群机器人 Webhook」中填入群机器人链接并保存即可秒收！',
+    };
+  }
+
+  return {
+    ok: false,
+    message:
+      '尚未配置可用的企微推送通道，请点击「站点设置 & FAQ」填写群机器人 Webhook 或智能机器人 BotID/Secret 后保存。',
+  };
 }

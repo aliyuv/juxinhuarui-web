@@ -22,18 +22,22 @@ import {
   Settings,
   ShieldCheck,
 } from 'lucide-react';
-import type { SiteSettingsData } from '@/services/setting.service';
+import type { NotificationSettings, SiteSettingsData } from '@/services/setting.service';
 import { LeadsPanel } from './LeadsPanel';
 import { ProductsPanel } from './ProductsPanel';
 import { NewsPanel } from './NewsPanel';
 import { StoresPanel } from './StoresPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { NotificationsPanel } from './NotificationsPanel';
 
-type Tab = 'leads' | 'products' | 'news' | 'stores' | 'settings';
+type Tab = 'leads' | 'products' | 'news' | 'stores' | 'settings' | 'notifications';
 
 interface WeComStatus {
+  isVercel?: boolean;
+  hasWebhook?: boolean;
   configured: boolean;
   authenticated: boolean;
+  modeLabel?: string;
   subscribers: string[];
 }
 
@@ -50,17 +54,24 @@ export function AdminDashboard() {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [settings, setSettings] = useState<SiteSettingsData | null>(null);
+  const [notifications, setNotifications] = useState<NotificationSettings | null>(null);
   const [wecomStatus, setWecomStatus] = useState<WeComStatus | null>(null);
   const [notice, setNotice] = useState('');
 
+  async function refreshWeComStatus() {
+    const wecomRes = await fetch('/api/admin/wecom-status');
+    if (wecomRes.ok) setWecomStatus((await wecomRes.json()).data || null);
+  }
+
   async function loadAllData() {
-    const [leadsRes, prodRes, newsRes, storeRes, wecomRes, settingsRes] = await Promise.all([
+    const [leadsRes, prodRes, newsRes, storeRes, wecomRes, settingsRes, notifRes] = await Promise.all([
       fetch('/api/leads'),
       fetch('/api/products'),
       fetch('/api/news'),
       fetch('/api/stores'),
       fetch('/api/admin/wecom-status'),
       fetch('/api/settings'),
+      fetch('/api/admin/notifications'),
     ]);
     if (leadsRes.ok) setLeads((await leadsRes.json()).data || []);
     if (prodRes.ok) setProducts((await prodRes.json()).data || []);
@@ -68,6 +79,7 @@ export function AdminDashboard() {
     if (storeRes.ok) setStores((await storeRes.json()).data || []);
     if (wecomRes.ok) setWecomStatus((await wecomRes.json()).data || null);
     if (settingsRes.ok) setSettings((await settingsRes.json()).data || null);
+    if (notifRes.ok) setNotifications((await notifRes.json()).data || null);
   }
 
   useEffect(() => {
@@ -237,20 +249,31 @@ export function AdminDashboard() {
                     : 'bg-amber-500/20 text-amber-300'
                 }`}
               >
-                {wecomStatus?.authenticated ? '长连接在线' : '未连接'}
+                {wecomStatus?.modeLabel || (wecomStatus?.authenticated ? '已就绪' : '未配置')}
               </span>
             </div>
             <div className="text-[11px] text-white/70 truncate">
-              接收人：{wecomStatus?.subscribers?.length ? wecomStatus.subscribers.join(', ') : '未绑定'}
+              {wecomStatus?.hasWebhook
+                ? '群机器人 Webhook 已启用'
+                : `接收人：${wecomStatus?.subscribers?.length ? wecomStatus.subscribers.join(', ') : '未绑定'}`}
             </div>
-            <button
-              type="button"
-              onClick={handleTestWeCom}
-              className="inline-flex items-center justify-center gap-1 rounded bg-brand-red/90 py-1 text-[11px] font-semibold text-white hover:bg-brand-red"
-            >
-              <Send className="h-3 w-3" />
-              <span>发送企微测试</span>
-            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('notifications')}
+                className="rounded border border-white/25 py-1 text-[11px] font-medium text-white hover:bg-white/10"
+              >
+                去配置
+              </button>
+              <button
+                type="button"
+                onClick={handleTestWeCom}
+                className="inline-flex items-center justify-center gap-1 rounded bg-brand-red/90 py-1 text-[11px] font-semibold text-white hover:bg-brand-red"
+              >
+                <Send className="h-3 w-3" />
+                <span>发测试</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -306,6 +329,16 @@ export function AdminDashboard() {
             <Settings className="h-4 w-4" />
             <span>站点设置 & FAQ</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('notifications')}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold ${
+              activeTab === 'notifications' ? 'bg-brand-red text-white' : 'bg-white text-brand-ink border border-brand-ink/10'
+            }`}
+          >
+            <BellRing className="h-4 w-4" />
+            <span>企微通知配置</span>
+          </button>
         </div>
 
         {notice && (
@@ -331,6 +364,18 @@ export function AdminDashboard() {
         )}
         {activeTab === 'settings' && settings && (
           <SettingsPanel settings={settings} onSettingsChange={setSettings} onNotify={setNotice} />
+        )}
+        {activeTab === 'notifications' && notifications && (
+          <NotificationsPanel
+            initialConfig={notifications}
+            isVercel={wecomStatus?.isVercel}
+            onSaved={(next) => {
+              setNotifications(next);
+              void refreshWeComStatus();
+            }}
+            onTestPush={handleTestWeCom}
+            onNotify={setNotice}
+          />
         )}
       </div>
     </div>

@@ -1,5 +1,5 @@
 /**
- * 企业微信智能机器人状态查询与一键发测试消息接口 /api/admin/wecom-status（仅限管理员）
+ * 企业微信通知状态查询与一键发测试消息接口 /api/admin/wecom-status（仅限管理员）
  */
 import { NextResponse } from 'next/server';
 import { authService } from '@/services/auth.service';
@@ -10,7 +10,8 @@ export async function GET() {
   if (!admin) {
     return NextResponse.json({ error: '未授权操作' }, { status: 401 });
   }
-  return NextResponse.json({ data: getWeComBotStatus() });
+  const status = await getWeComBotStatus();
+  return NextResponse.json({ data: status });
 }
 
 export async function POST() {
