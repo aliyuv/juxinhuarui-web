@@ -33,10 +33,14 @@ export const createLeadSchema = z.object({
 
 export type CreateLeadInput = z.infer<typeof createLeadSchema>;
 
-/** 后台更新留资跟进状态校验 */
-export const updateLeadStatusSchema = z.object({
-  status: z.enum(['NEW', 'CONTACTED', 'CLOSED']),
+/** 后台更新留资跟进状态与内部备注校验 */
+export const updateLeadSchema = z.object({
+  status: z.enum(['NEW', 'CONTACTED', 'CLOSED']).optional(),
+  followUpNote: z.string().trim().max(1000, '备注不能超过1000字').optional(),
 });
+
+/** 保留旧别名以兼容已有引用 */
+export const updateLeadStatusSchema = updateLeadSchema;
 
 /** 后台新增/编辑产品校验 */
 export const productSchema = z.object({
@@ -77,6 +81,18 @@ export const newsSchema = z.object({
 });
 
 export type NewsInput = z.infer<typeof newsSchema>;
+
+/** 后台新增/编辑俏八妹门店校验 */
+export const storeSchema = z.object({
+  name: z.string().trim().min(2, '请输入门店名称').max(80),
+  city: z.string().trim().min(2, '请输入所在城市').max(60),
+  address: z.string().trim().min(2, '请输入门店地址/商圈说明').max(200),
+  badge: z.string().trim().min(1, '请输入门店标签').max(30),
+  imageUrl: z.string().trim().min(1, '请上传或填写门店图片'),
+  sortOrder: z.number().int().optional().default(0),
+});
+
+export type StoreInput = z.infer<typeof storeSchema>;
 
 /** 后台管理员登录校验 */
 export const adminLoginSchema = z.object({

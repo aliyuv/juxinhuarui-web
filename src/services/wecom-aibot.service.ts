@@ -234,3 +234,51 @@ export async function pushLeadToWeComAiBot(lead: Lead): Promise<boolean> {
   }
   return anyOk;
 }
+
+/** 获取当前企业微信智能机器人在线状态与已绑定接收人（供后台状态栏展示） */
+export function getWeComBotStatus() {
+  const configured = Boolean(process.env.WECOM_BOT_ID?.trim() && process.env.WECOM_BOT_SECRET?.trim());
+  const state = getState();
+  return {
+    configured,
+    authenticated: state.authenticated,
+    subscribers: getWeComSubscribers(),
+  };
+}
+
+/** 从管理后台手动发送一条企业微信测试通知，验证实时推送链路 */
+export async function sendWeComTestNotification(): Promise<{ ok: boolean; message: string }> {
+  const status = getWeComBotStatus();
+  if (!status.configured) {
+    return { ok: false, message: '尚未在 .env 中配置 WECOM_BOT_ID 与 WECOM_BOT_SECRET' };
+  }
+  if (!status.authenticated) {
+    return { ok: false, message: '企业微信机器人长连接尚未认证在线，请检查 BotID/Secret' };
+  }
+  if (status.subscribers.length === 0) {
+    return { ok: false, message: '尚未绑定接收人，请在企微给机器人发一句“绑定”或在 .env 配置 WECOM_TARGET_ID' };
+  }
+
+  const client = getState().client;
+  if (!client) return { ok: false, message: '客户端未初始化' };
+
+  const content = [
+    `### ✅ 聚鑫华睿官网后台 · 企微推送测试`,
+    `> 测试时间：${new Date().toLocaleString('zh-CN')}`,
+    `- 当前绑定接收人：${status.subscribers.join('、')}`,
+    `- 官网预约推送链路正常！`,
+  ].join('\n');
+
+  let sent = 0;
+  for (const targetId of status.subscribers) {
+    try {
+      await client.sendMessage(targetId, { msgtype: 'markdown', markdown: { content } });
+      sent++;
+    } catch (err) {
+      console.error(`[WeComAiBot] 测试消息发送至 ${targetId} 失败:`, err);
+    }
+  }
+  return sent > 0
+    ? { ok: true, message: `测试消息已成功发送给 ${sent} 个接收会话` }
+    : { ok: false, message: '测试消息发送失败，请查看服务端日志' };
+}

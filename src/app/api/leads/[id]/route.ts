@@ -35,7 +35,7 @@ export async function PATCH(
   }
 
   try {
-    const updated = await leadService.updateLeadStatus(numId, parsed.data.status);
+    const updated = await leadService.updateLead(numId, parsed.data);
     return NextResponse.json({ data: updated });
   } catch {
     return NextResponse.json({ error: '线索不存在或更新失败' }, { status: 404 });

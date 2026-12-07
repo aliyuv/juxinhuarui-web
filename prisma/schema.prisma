@@ -67,6 +67,7 @@ model Lead {
   district        String?  // 意向区县
   productInterest String?  // 意向产品或合作方向
   message         String?  // 详细需求说明
+  followUpNote    String?  // 销售内部跟进备注（仅管理后台可见）
   status          String   @default("NEW") // 跟进状态：NEW（待跟进）| CONTACTED（已联系）| CLOSED（已归档）
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

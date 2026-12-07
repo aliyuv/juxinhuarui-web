@@ -26,8 +26,10 @@ test.describe('聚鑫华睿官网全链路 E2E 测试', () => {
     expect(brandBox).not.toBeNull();
     expect(supplyBox!.y).toBeLessThan(brandBox!.y);
 
-    // 3. 验证已彻底消除原站 ¥0.00 错误电商文案
+    // 3. 验证已彻底消除原站 ¥0.00 错误电商文案，且前台页脚不暴露域名与管理后台链接
     await expect(page.getByText('¥ 0.00')).toHaveCount(0);
+    await expect(page.locator('footer').getByText('管理后台')).toHaveCount(0);
+    await expect(page.locator('footer').getByText('www.juxinhuarui.com')).toHaveCount(0);
   });
 
   test('供应链产品页应当支持分类筛选并进入详情页提交试样申请', async ({ page }) => {
@@ -79,6 +81,7 @@ test.describe('聚鑫华睿官网全链路 E2E 测试', () => {
     await page.getByRole('button', { name: '安全登录后台' }).click();
 
     await expect(page.getByText('聚鑫华睿 · 内容与线索管理后台')).toBeVisible();
+    await expect(page.getByRole('button', { name: /俏八妹门店/ })).toBeVisible();
     await expect(page.getByText('自动化测试B2B客户')).toBeVisible();
     await expect(page.getByText('自动化测试加盟商')).toBeVisible();
 

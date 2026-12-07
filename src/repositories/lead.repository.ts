@@ -33,7 +33,15 @@ export const leadRepository = {
     });
   },
 
-  /** 更新留资跟进状态 */
+  /** 更新留资跟进状态或内部备注 */
+  updateById(id: number, data: { status?: 'NEW' | 'CONTACTED' | 'CLOSED'; followUpNote?: string }) {
+    return prisma.lead.update({
+      where: { id },
+      data,
+    });
+  },
+
+  /** 兼容旧方法 */
   updateStatus(id: number, status: 'NEW' | 'CONTACTED' | 'CLOSED') {
     return prisma.lead.update({
       where: { id },

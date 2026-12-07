@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { COMPANY_INFO } from '@/data/site-config';
 
 export function Footer() {
@@ -114,19 +114,9 @@ export function Footer() {
           </div>
         </div>
 
-        {/* 底部版权栏 */}
-        <div className="mt-12 border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/50">
+        {/* 底部版权栏（不对外暴露官网域名重复文本与后台入口地址） */}
+        <div className="mt-12 border-t border-white/10 pt-6 text-center text-xs text-white/50">
           <p>版权所有 © {new Date().getFullYear()} {COMPANY_INFO.name} · 保留所有权利</p>
-          <div className="flex items-center gap-4">
-            <span>{COMPANY_INFO.website}</span>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1 hover:text-brand-gold transition-colors"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>管理后台</span>
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

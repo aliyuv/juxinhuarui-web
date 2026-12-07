@@ -29,6 +29,11 @@ export const newsRepository = {
     });
   },
 
+  /** 更新新闻文章 */
+  updateById(id: number, data: Partial<NewsInput>) {
+    return prisma.newsArticle.update({ where: { id }, data });
+  },
+
   /** 删除新闻文章 */
   deleteById(id: number) {
     return prisma.newsArticle.delete({ where: { id } });

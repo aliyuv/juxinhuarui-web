@@ -28,6 +28,14 @@ export const leadService = {
     return leadRepository.findMany(filter);
   },
 
+  /** 更新跟进状态与销售内部备注 */
+  async updateLead(
+    id: number,
+    data: { status?: 'NEW' | 'CONTACTED' | 'CLOSED'; followUpNote?: string }
+  ) {
+    return leadRepository.updateById(id, data);
+  },
+
   /** 更新跟进状态 */
   async updateLeadStatus(id: number, status: 'NEW' | 'CONTACTED' | 'CLOSED') {
     return leadRepository.updateStatus(id, status);

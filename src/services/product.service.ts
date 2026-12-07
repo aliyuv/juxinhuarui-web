@@ -32,6 +32,23 @@ export const productService = {
     return { ok: true as const, status: 201, data: product };
   },
 
+  async updateProduct(id: number, rawInput: unknown) {
+    const parsed = productSchema.partial().safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        ok: false as const,
+        status: 400,
+        error: parsed.error.issues[0]?.message || '产品参数有误',
+      };
+    }
+    try {
+      const updated = await productRepository.updateById(id, parsed.data);
+      return { ok: true as const, status: 200, data: updated };
+    } catch {
+      return { ok: false as const, status: 404, error: '产品不存在或更新失败' };
+    }
+  },
+
   deleteProduct(id: number) {
     return productRepository.deleteById(id);
   },

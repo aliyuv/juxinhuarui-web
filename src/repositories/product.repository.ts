@@ -32,6 +32,11 @@ export const productRepository = {
     return prisma.product.create({ data });
   },
 
+  /** 更新产品 */
+  updateById(id: number, data: Partial<ProductInput>) {
+    return prisma.product.update({ where: { id }, data });
+  },
+
   /** 删除产品 */
   deleteById(id: number) {
     return prisma.product.delete({ where: { id } });
