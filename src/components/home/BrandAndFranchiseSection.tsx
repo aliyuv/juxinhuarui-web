@@ -83,6 +83,7 @@ export function BrandAndFranchiseSection({ stores }: BrandAndFranchiseSectionPro
                   <img
                     src={pot.image}
                     alt={pot.name}
+                    loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
@@ -106,6 +107,7 @@ export function BrandAndFranchiseSection({ stores }: BrandAndFranchiseSectionPro
                   <img
                     src={store.imageUrl}
                     alt={store.name}
+                    loading="lazy"
                     className="h-full w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded bg-brand-yellow px-2.5 py-0.5 text-[11px] font-bold text-brand-ink">

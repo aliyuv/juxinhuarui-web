@@ -20,7 +20,7 @@ export default function FranchisePage() {
       <section className="relative bg-ink-luxury py-16 lg:py-20 text-white">
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: "url('/images/banners/franchise-hero.jpg')" }}
+          style={{ backgroundImage: "url('/images/banners/franchise-hero.webp')" }}
         />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeader

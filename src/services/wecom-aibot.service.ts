@@ -12,7 +12,9 @@ import path from 'node:path';
 import type { Lead } from '@prisma/client';
 import { WSClient } from '@wecom/aibot-node-sdk';
 
-const SUBSCRIBERS_FILE = path.join(process.cwd(), 'prisma', 'wecom-subscribers.json');
+// 将动态绑定文件保存到持久化数据目录（Docker 下挂载为 /app/data 独立数据卷，重建容器不丢失）
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+const SUBSCRIBERS_FILE = path.join(DATA_DIR, 'wecom-subscribers.json');
 
 const TYPE_LABELS: Record<string, string> = {
   OEM_SAMPLE: '🏭 B2B 供应链 / 试样与贴牌咨询',

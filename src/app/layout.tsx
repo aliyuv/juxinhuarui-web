@@ -10,6 +10,7 @@ import { FloatingActions } from '@/components/layout/FloatingActions';
 import { COMPANY_INFO } from '@/data/site-config';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL || 'https://www.juxinhuarui.com'),
   title: {
     default: `${COMPANY_INFO.shortName} - 火锅底料源头定制工厂 | 俏八妹第三代地摊火锅`,
     template: `%s | ${COMPANY_INFO.shortName}`,

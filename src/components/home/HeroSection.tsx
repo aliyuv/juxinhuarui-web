@@ -20,7 +20,7 @@ export function HeroSection() {
       {/* 背景底图与暗色遮罩，保留川味高级质感 */}
       <div
         className="absolute inset-0 bg-cover bg-center opacity-20 mix-blend-luminosity"
-        style={{ backgroundImage: "url('/images/banners/hero-bg.jpg')" }}
+        style={{ backgroundImage: "url('/images/banners/hero-bg.webp')" }}
       />
       <div className="absolute inset-0 bg-gradient-to-b from-brand-ink/80 via-brand-ink/75 to-brand-ink" />
 
@@ -87,7 +87,7 @@ export function HeroSection() {
             <div className="relative rounded-xl border border-brand-gold/30 bg-brand-charcoal/90 p-5 shadow-elevated backdrop-blur">
               <div className="overflow-hidden rounded-lg">
                 <img
-                  src="/images/products/master-2-base.jpg"
+                  src="/images/products/master-2-base.webp"
                   alt="聚鑫华睿大师2号酶解牛油底料"
                   className="h-64 w-full object-cover transition-transform duration-500 hover:scale-105"
                 />

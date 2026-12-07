@@ -24,8 +24,9 @@ export function PartnersAndTestimonials({ latestNews }: PartnersAndTestimonialsP
           />
           <div className="mt-10 overflow-hidden rounded-2xl border border-brand-ink/10 bg-white p-4 sm:p-6 shadow-card">
             <img
-              src="/images/banners/partners-wall.png"
+              src="/images/banners/partners-wall.webp"
               alt="聚鑫华睿部分合作伙伴"
+              loading="lazy"
               className="w-full h-auto rounded-lg object-contain"
             />
           </div>
@@ -95,6 +96,7 @@ export function PartnersAndTestimonials({ latestNews }: PartnersAndTestimonialsP
                   <img
                     src={article.coverImage}
                     alt={article.title}
+                    loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>

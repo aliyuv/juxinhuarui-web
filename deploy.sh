@@ -2,6 +2,7 @@
 # ============================================================
 # 聚鑫华睿官网 - Linux 服务器一键自动拉取与部署脚本
 # 适用系统：Ubuntu / Debian（含 Google Cloud / 阿里云 / 腾讯云）
+# 提示：数据库存于独立 Docker 卷 juxinhuarui_persistent_data，重复更新代码不会丢数据！
 # ============================================================
 set -e
 
@@ -21,7 +22,7 @@ fi
 echo ">>> [2/4] 拉取最新官网代码到 ${APP_DIR}..."
 if [ -d "$APP_DIR/.git" ]; then
   cd "$APP_DIR"
-  git pull --rebase
+  git fetch origin main && git reset --hard origin/main
 else
   git clone "$REPO_URL" "$APP_DIR"
   cd "$APP_DIR"
@@ -30,6 +31,9 @@ fi
 echo ">>> [3/4] 生成生产环境 .env 配置..."
 cat > .env <<EOF
 DATABASE_URL="file:/app/data/dev.db"
+DATA_DIR="/app/data"
+SITE_URL="${SITE_URL:-https://www.juxinhuarui.com}"
+COOKIE_SECURE="${COOKIE_SECURE:-false}"
 ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-jxhr2025!ChangeMe}"
 JWT_SECRET="${JWT_SECRET:-$(openssl rand -hex 24)}"
@@ -40,7 +44,6 @@ WEBHOOK_URL="${WEBHOOK_URL:-}"
 EOF
 
 echo ">>> [4/4] 使用 Docker Compose 构建并启动服务..."
-sudo docker compose down || true
 sudo docker compose up -d --build
 
 echo ""

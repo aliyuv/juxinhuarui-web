@@ -72,7 +72,7 @@ export const newsSchema = z.object({
   category: z.string().trim().min(2).max(40),
   summary: z.string().trim().min(5).max(300),
   content: z.string().trim().min(10, '正文至少10个字').max(10000),
-  coverImage: z.string().trim().min(1).default('/images/news/news-1.png'),
+  coverImage: z.string().trim().min(1).default('/images/news/news-1.webp'),
   isPublished: z.boolean().optional().default(true),
 });
 

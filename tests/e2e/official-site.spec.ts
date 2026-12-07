@@ -86,8 +86,21 @@ test.describe('聚鑫华睿官网全链路 E2E 测试', () => {
     await page.getByLabel('更新线索 自动化测试B2B客户 状态').selectOption('CONTACTED');
     await expect(page.getByRole('status')).toContainText('线索状态已更新');
 
+    // 验证删除二次确认机制并清理测试数据，保持数据库整洁
     await page.getByLabel('删除线索 自动化测试B2B客户').click();
+    await page.getByLabel('确认删除线索 自动化测试B2B客户').click();
     await page.getByLabel('删除线索 自动化测试加盟商').click();
+    await page.getByLabel('确认删除线索 自动化测试加盟商').click();
     await expect(page.getByText('自动化测试B2B客户')).toHaveCount(0);
+  });
+
+  test('SEO sitemap.xml 与 robots.txt 应当正常输出', async ({ request }) => {
+    const robots = await request.get('/robots.txt');
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain('Disallow: /admin');
+
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).toContain('/products/master-2-base');
   });
 });

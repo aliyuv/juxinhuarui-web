@@ -10,6 +10,16 @@ interface RateLimitRecord {
 }
 
 const store = new Map<string, RateLimitRecord>();
+const MAX_STORE_ENTRIES = 2000;
+
+/** 清理已过期的限流记录，防止长期运行遭受随机 IP 扫描导致内存增长 */
+function cleanupExpired(now: number) {
+  for (const [k, record] of store.entries()) {
+    if (now > record.resetAt) {
+      store.delete(k);
+    }
+  }
+}
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -29,6 +39,9 @@ export function checkRateLimit(
   windowMs = 60_000
 ): RateLimitResult {
   const now = Date.now();
+  if (store.size > MAX_STORE_ENTRIES) {
+    cleanupExpired(now);
+  }
   const existing = store.get(key);
 
   if (!existing || now > existing.resetAt) {

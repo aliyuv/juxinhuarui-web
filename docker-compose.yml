@@ -1,6 +1,7 @@
 # ============================================================
 # 聚鑫华睿官网 - Docker Compose 一键编排文件
 # 使用方式：docker compose up -d --build
+# 数据持久化：使用独立命名卷 jxhr_data，即使删除代码目录重新 clone 也不会丢失数据库与企微绑定！
 # ============================================================
 
 services:
@@ -16,8 +17,13 @@ services:
     env_file:
       - .env
     environment:
-      # 容器内将 SQLite 数据库持久化到挂载卷 /app/data/dev.db，重建镜像不丢数据
+      # 容器内将 SQLite 数据库与企微订阅名单统一持久化到独立命名卷 /app/data
       DATABASE_URL: "file:/app/data/dev.db"
+      DATA_DIR: "/app/data"
       PORT: "3000"
     volumes:
-      - ./data:/app/data
+      - jxhr_data:/app/data
+
+volumes:
+  jxhr_data:
+    name: juxinhuarui_persistent_data

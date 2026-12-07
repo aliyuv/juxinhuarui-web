@@ -54,8 +54,9 @@ export function CraftAndFactorySection() {
               </p>
               <div className="overflow-hidden rounded-lg border border-white/10 bg-white p-2">
                 <img
-                  src="/images/banners/four-stability-systems.png"
+                  src="/images/banners/four-stability-systems.webp"
                   alt="聚鑫华睿四大稳定系统实景"
+                  loading="lazy"
                   className="w-full h-auto rounded object-cover"
                 />
               </div>

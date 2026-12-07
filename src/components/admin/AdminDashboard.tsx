@@ -13,6 +13,7 @@ import Link from 'next/link';
 import type { Lead, NewsArticle, Product } from '@prisma/client';
 import {
   ArrowLeft,
+  Download,
   Inbox,
   LogOut,
   Newspaper,
@@ -48,6 +49,8 @@ export function AdminDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [notice, setNotice] = useState('');
+  // 删除二次确认状态（如 "lead:5" / "product:2" / "news:1"），防止误点直接删库
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
 
   // 新增产品表单状态
   const [newProduct, setNewProduct] = useState({
@@ -59,7 +62,7 @@ export function AdminDashboard() {
     specs: '500g/袋 · 支持定制',
     moq: '免费寄样 · 支持 OEM/ODM 贴牌',
     flavorProfile: '麻辣醇厚 · 标准化出品',
-    imageUrl: '/images/products/master-2-base.jpg',
+    imageUrl: '/images/products/master-2-base.webp',
     featured: false,
   });
 
@@ -70,7 +73,7 @@ export function AdminDashboard() {
     category: '品牌动态',
     summary: '',
     content: '',
-    coverImage: '/images/news/news-1.png',
+    coverImage: '/images/news/news-1.webp',
   });
 
   async function loadAllData() {
@@ -134,8 +137,42 @@ export function AdminDashboard() {
     const res = await fetch(`/api/leads/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setLeads((prev) => prev.filter((l) => l.id !== id));
+      setConfirmDeleteKey(null);
       setNotice('线索已删除');
     }
+  }
+
+  /** 一键导出客户线索为 Excel 兼容的 UTF-8 BOM CSV 文件 */
+  function handleExportLeadsCsv() {
+    if (leads.length === 0) {
+      setNotice('当前暂无线索可导出');
+      return;
+    }
+    const headers = ['ID', '类型', '姓名', '电话', '公司/品牌', '省', '市', '区县', '意向产品', '需求备注', '状态', '提交时间'];
+    const escapeCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = leads.map((l) => [
+      l.id,
+      LEAD_TYPE_LABEL[l.type] || l.type,
+      l.name,
+      l.phone,
+      l.company || '',
+      l.province || '',
+      l.city || '',
+      l.district || '',
+      l.productInterest || '',
+      l.message || '',
+      LEAD_STATUS_LABEL[l.status] || l.status,
+      new Date(l.createdAt).toLocaleString('zh-CN'),
+    ]);
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `juxinhuarui-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setNotice(`已导出 ${leads.length} 条线索到 CSV 文件`);
   }
 
   async function handleCreateProduct(e: FormEvent) {
@@ -166,6 +203,7 @@ export function AdminDashboard() {
     const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setProducts((prev) => prev.filter((p) => p.id !== id));
+      setConfirmDeleteKey(null);
       setNotice('产品已删除');
     }
   }
@@ -198,6 +236,7 @@ export function AdminDashboard() {
     const res = await fetch(`/api/news/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setArticles((prev) => prev.filter((a) => a.id !== id));
+      setConfirmDeleteKey(null);
       setNotice('文章已删除');
     }
   }
@@ -335,81 +374,116 @@ export function AdminDashboard() {
 
         {/* Tab 1: 留资线索 */}
         {activeTab === 'leads' && (
-          <div className="overflow-x-auto rounded-xl border border-brand-ink/10 bg-white shadow-card">
-            <table className="min-w-full divide-y divide-brand-ink/10 text-sm">
-              <thead className="bg-brand-cream text-left text-xs font-semibold text-brand-ink">
-                <tr>
-                  <th className="px-4 py-3">类型</th>
-                  <th className="px-4 py-3">姓名 / 电话</th>
-                  <th className="px-4 py-3">公司 / 意向区域</th>
-                  <th className="px-4 py-3">意向与需求</th>
-                  <th className="px-4 py-3">状态</th>
-                  <th className="px-4 py-3">操作</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-brand-ink/10">
-                {leads.length === 0 ? (
+          <div className="space-y-3">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleExportLeadsCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-ink/15 bg-white px-3.5 py-2 text-xs font-semibold text-brand-ink hover:bg-brand-cream transition-colors"
+              >
+                <Download className="h-3.5 w-3.5 text-brand-red" />
+                <span>导出线索 CSV（Excel 可直接打开）</span>
+              </button>
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-brand-ink/10 bg-white shadow-card">
+              <table className="min-w-full divide-y divide-brand-ink/10 text-sm">
+                <thead className="bg-brand-cream text-left text-xs font-semibold text-brand-ink">
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-brand-muted">
-                      暂无客户留资记录
-                    </td>
+                    <th className="px-4 py-3">类型</th>
+                    <th className="px-4 py-3">姓名 / 电话</th>
+                    <th className="px-4 py-3">公司 / 意向区域</th>
+                    <th className="px-4 py-3">意向与需求</th>
+                    <th className="px-4 py-3">状态</th>
+                    <th className="px-4 py-3">操作</th>
                   </tr>
-                ) : (
-                  leads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-brand-paper/50">
-                      <td className="px-4 py-3">
-                        <span className="rounded bg-brand-red/10 px-2 py-0.5 text-xs font-semibold text-brand-red">
-                          {LEAD_TYPE_LABEL[lead.type] || lead.type}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold">{lead.name}</div>
-                        <div className="text-xs text-brand-muted">{lead.phone}</div>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-brand-muted">
-                        <div>{lead.company || '-'}</div>
-                        <div>
-                          {[lead.province, lead.city, lead.district].filter(Boolean).join('/') || '-'}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-xs max-w-xs">
-                        <div className="font-medium text-brand-ink">{lead.productInterest || '-'}</div>
-                        <div className="text-brand-muted line-clamp-2">{lead.message || '-'}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <select
-                          aria-label={`更新线索 ${lead.name} 状态`}
-                          value={lead.status}
-                          onChange={(e) =>
-                            handleUpdateLeadStatus(
-                              lead.id,
-                              e.target.value as 'NEW' | 'CONTACTED' | 'CLOSED'
-                            )
-                          }
-                          className="rounded border border-brand-ink/15 bg-white px-2 py-1 text-xs"
-                        >
-                          {Object.entries(LEAD_STATUS_LABEL).map(([val, label]) => (
-                            <option key={val} value={val}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteLead(lead.id)}
-                          aria-label={`删除线索 ${lead.name}`}
-                          className="text-brand-muted hover:text-brand-red"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                </thead>
+                <tbody className="divide-y divide-brand-ink/10">
+                  {leads.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-brand-muted">
+                        暂无客户留资记录
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    leads.map((lead) => {
+                      const delKey = `lead:${lead.id}`;
+                      return (
+                        <tr key={lead.id} className="hover:bg-brand-paper/50">
+                          <td className="px-4 py-3">
+                            <span className="rounded bg-brand-red/10 px-2 py-0.5 text-xs font-semibold text-brand-red">
+                              {LEAD_TYPE_LABEL[lead.type] || lead.type}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-semibold">{lead.name}</div>
+                            <div className="text-xs text-brand-muted">{lead.phone}</div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-brand-muted">
+                            <div>{lead.company || '-'}</div>
+                            <div>
+                              {[lead.province, lead.city, lead.district].filter(Boolean).join('/') || '-'}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs max-w-xs">
+                            <div className="font-medium text-brand-ink">{lead.productInterest || '-'}</div>
+                            <div className="text-brand-muted line-clamp-2">{lead.message || '-'}</div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <select
+                              aria-label={`更新线索 ${lead.name} 状态`}
+                              value={lead.status}
+                              onChange={(e) =>
+                                handleUpdateLeadStatus(
+                                  lead.id,
+                                  e.target.value as 'NEW' | 'CONTACTED' | 'CLOSED'
+                                )
+                              }
+                              className="rounded border border-brand-ink/15 bg-white px-2 py-1 text-xs"
+                            >
+                              {Object.entries(LEAD_STATUS_LABEL).map(([val, label]) => (
+                                <option key={val} value={val}>
+                                  {label}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-3">
+                            {confirmDeleteKey === delKey ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteLead(lead.id)}
+                                  aria-label={`确认删除线索 ${lead.name}`}
+                                  className="rounded bg-brand-red px-2 py-1 text-xs font-semibold text-white hover:bg-brand-redDark"
+                                >
+                                  确认
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteKey(null)}
+                                  className="rounded border border-brand-ink/15 px-2 py-1 text-xs text-brand-muted hover:bg-brand-paper"
+                                >
+                                  取消
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(delKey)}
+                                aria-label={`删除线索 ${lead.name}`}
+                                className="text-brand-muted hover:text-brand-red"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -481,14 +555,33 @@ export function AdminDashboard() {
                       <div className="text-xs text-brand-muted">{p.category} · /{p.slug}</div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteProduct(p.id)}
-                    className="text-brand-muted hover:text-brand-red p-1"
-                    aria-label={`删除产品 ${p.name}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  {confirmDeleteKey === `product:${p.id}` ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProduct(p.id)}
+                        className="rounded bg-brand-red px-2 py-1 text-xs font-semibold text-white"
+                      >
+                        确认删除
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteKey(null)}
+                        className="rounded border border-brand-ink/15 px-2 py-1 text-xs text-brand-muted"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteKey(`product:${p.id}`)}
+                      className="text-brand-muted hover:text-brand-red p-1"
+                      aria-label={`删除产品 ${p.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -562,14 +655,33 @@ export function AdminDashboard() {
                       {a.category} · {new Date(a.publishedAt).toLocaleDateString('zh-CN')}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteArticle(a.id)}
-                    className="text-brand-muted hover:text-brand-red p-1"
-                    aria-label={`删除文章 ${a.title}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  {confirmDeleteKey === `news:${a.id}` ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteArticle(a.id)}
+                        className="rounded bg-brand-red px-2 py-1 text-xs font-semibold text-white"
+                      >
+                        确认删除
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteKey(null)}
+                        className="rounded border border-brand-ink/15 px-2 py-1 text-xs text-brand-muted"
+                      >
+                        取消
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteKey(`news:${a.id}`)}
+                      className="text-brand-muted hover:text-brand-red p-1"
+                      aria-label={`删除文章 ${a.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

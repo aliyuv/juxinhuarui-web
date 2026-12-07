@@ -23,7 +23,12 @@ export async function PATCH(
     return NextResponse.json({ error: '无效的线索 ID' }, { status: 400 });
   }
 
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: '请求体 JSON 格式错误' }, { status: 400 });
+  }
   const parsed = updateLeadStatusSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: '无效的状态值' }, { status: 400 });
